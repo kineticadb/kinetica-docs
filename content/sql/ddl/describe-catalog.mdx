@@ -5,8 +5,9 @@ title: DESCRIBE CATALOG
 <a id="sql-desc-catalog"></a>
 
 
-Lists the tables available within an existing
-[catalog](/content/sql/ddl/create-catalog#sql-create-catalog).
+Lists the tables available within an existing data lake
+[catalog](/content/sql/ddl/create-catalog#sql-create-catalog), or the schemas available within an
+existing JDBC *catalog*.
 
 ```sql title="DESCRIBE CATALOG Syntax"
 DESC[RIBE] CATALOG <catalog name>
@@ -46,13 +47,37 @@ The response to `DESCRIBE CATALOG` is a two-column result set:
 A value from these two columns forms the `CATALOG PATH` used to create an
 [external table](/content/sql/ddl/create-external-table#sql-create-ext-table) over the table.
 
+For a JDBC *catalog*, `DESCRIBE CATALOG` lists the *catalog's* schemas, as
+[SHOW SCHEMAS IN CATALOG](/content/sql/ddl/show-schemas-in-catalog#sql-show-schemas-in-catalog) does, in a
+two-column result set of `DATABASE_NAME` & `SCHEMA_NAME`.
+
 
 ## Examples
 
 
-To list the tables available within a *catalog*:
+To list the tables available within a data lake *catalog*:
 
 {/* Source: /examples/sql/datalake/datalake.kisql (lines 165) */}
 ```sql DESCRIBE CATALOG Example
 DESCRIBE CATALOG iceberg_rest_cat
+```
+
+To list the schemas within a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 250) */}
+```sql DESCRIBE CATALOG (JDBC) Example
+DESCRIBE CATALOG jdbc_cat
+```
+
+{/* Source: /examples/sql/datalake/datalake.out (lines 329-337) */}
+``` DESCRIBE CATALOG (JDBC) Output
++-----------------+----------------------+
+| DATABASE_NAME   | SCHEMA_NAME          |
++-----------------+----------------------+
+| KINETICA        | SYSTEM               |
+| KINETICA        | example_fed          |
+| KINETICA        | information_schema   |
+| KINETICA        | ki_catalog           |
+| KINETICA        | pg_catalog           |
++-----------------+----------------------+
 ```

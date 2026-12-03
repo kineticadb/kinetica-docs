@@ -191,7 +191,7 @@ description: "BulkInserter — Kinetica Java API"
 <div className="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
 <div className="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaxRetries()" className="member-name-link">getMaxRetries</a>()</code></div>
 <div className="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div className="block">Gets the number of times inserts into GPUdb will be retried in the event of an error.</div>
+<div className="block">Gets the number of times a batch is re-sent to the same cluster after a failure that a second attempt may get past, such as a refused connection or a busy server, before the inserter fails over to another cluster, or throws <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> where there is none.</div>
 </div>
 <div className="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" className="external-link">Map</a><wbr />&lt;<a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a>,<wbr /><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a>&gt;</code></div>
 <div className="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getOptions()" className="member-name-link">getOptions</a>()</code></div>
@@ -239,7 +239,7 @@ description: "BulkInserter — Kinetica Java API"
 <div className="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div className="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setMaxRetries(int)" className="member-name-link">setMaxRetries</a><wbr />(int&nbsp;value)</code></div>
 <div className="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div className="block">Sets the number of times inserts into GPUdb will be retried in the event of an error.</div>
+<div className="block">Sets the number of times a batch is re-sent to the same cluster after a failure that a second attempt may get past, such as a refused connection or a busy server, before the inserter fails over to another cluster, or throws <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> where there is none.</div>
 </div>
 <div className="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
 <div className="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setRetryCount(int)" className="member-name-link">setRetryCount</a><wbr />(int&nbsp;value)</code></div>
@@ -776,6 +776,7 @@ This method could potentially result in two different scenarios
 <div className="dd"><code>flushOptions</code> - <a href="/content/api/java/com/gpudb/BulkInserter.FlushOptions" title="class in com.gpudb"><code>BulkInserter.FlushOptions</code></a> to use for timed flush operation</div>
 <div className="dt">Throws:</div>
 <div className="dd"><code><a href="/content/api/java/com/gpudb/GPUdbException" title="class in com.gpudb">GPUdbException</a></code> - in case an invalid timeout values is set in the <code>flushOptions</code> parameter.</div>
+<div className="dd"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" className="external-link">IllegalStateException</a></code> - if this inserter has been closed</div>
 </div>
 </div>
 </li>
@@ -783,10 +784,15 @@ This method could potentially result in two different scenarios
 <div className="section detail" id="setJsonOptions(com.gpudb.GPUdbBase.JsonOptions)">
 <h3>setJsonOptions</h3>
 <div className="member-signature"><span className="modifiers">public</span>&nbsp;<span className="return-type">void</span>&nbsp;<span className="element-name">setJsonOptions</span><wbr /><span className="parameters">(<a href="/content/api/java/com/gpudb/GPUdbBase.JsonOptions" title="class in com.gpudb">GPUdbBase.JsonOptions</a>&nbsp;jsonOptions)</span></div>
-<div className="block">This method could be used to set <a href="/content/api/java/com/gpudb/GPUdbBase.JsonOptions" title="class in com.gpudb"><code>GPUdbBase.JsonOptions</code></a> in case the user wants to modify the defaults.</div>
+<div className="block">
+This method could be used to set <a href="/content/api/java/com/gpudb/GPUdbBase.JsonOptions" title="class in com.gpudb"><code>GPUdbBase.JsonOptions</code></a> in case the user wants to modify the defaults. The new options apply to the records validated, and to the batches cut, from then on; a batch already cut is sent with the options it was cut with. 
+<p> Whether this inserter takes JSON records is fixed when it is created, and this method does not change it. On an inserter created for JSON, the options cannot be <code>null</code>; on any other, they have no effect.</p>
+</div>
 <div className="dl notes">
 <div className="dt">Parameters:</div>
 <div className="dd"><code>jsonOptions</code> - <a href="/content/api/java/com/gpudb/GPUdbBase.JsonOptions" title="class in com.gpudb"><code>GPUdbBase.JsonOptions</code></a> to use for JSON ingest</div>
+<div className="dt">Throws:</div>
+<div className="dd"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" className="external-link">IllegalArgumentException</a></code> - if <code>jsonOptions</code> is <code>null</code> and this inserter was created for JSON</div>
 <div className="dt">See Also:</div>
 <div className="dd">
 <ul className="tag-list">
@@ -833,6 +839,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 ```
 
 </div>
+ Once closed, the inserter accepts no more records: <a href="#insert(T)"><code>insert(Object)</code></a>, <a href="#insert(java.util.List)"><code>insert(List)</code></a>, <a href="#flush()"><code>flush()</code></a> and <a href="#setTimedFlushOptions(com.gpudb.BulkInserter.FlushOptions)"><code>setTimedFlushOptions(FlushOptions)</code></a> throw <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" className="external-link"><code>IllegalStateException</code></a>. Every record accepted before the close is sent: by this method, or, for a batch an insert on another thread was already sending, by that insert. Closing again does nothing.
 </div>
 <div className="dl notes">
 <div className="dt">Specified by:</div>
@@ -902,7 +909,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 <div className="section detail" id="getMaxRetries()">
 <h3>getMaxRetries</h3>
 <div className="member-signature"><span className="modifiers">public</span>&nbsp;<span className="return-type">int</span>&nbsp;<span className="element-name">getMaxRetries</span>()</div>
-<div className="block">Gets the number of times inserts into GPUdb will be retried in the event of an error. After this many retries, <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> will be thrown.</div>
+<div className="block">Gets the number of times a batch is re-sent to the same cluster after a failure that a second attempt may get past, such as a refused connection or a busy server, before the inserter fails over to another cluster, or throws <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> where there is none. A batch is given this budget in place of the connection's <a href="/content/api/java/com/gpudb/GPUdbBase#getMaxRetries()"><code>maxRetries</code></a>, not in addition to it. The default value is 7.</div>
 <div className="dl notes">
 <div className="dt">Returns:</div>
 <div className="dd">the number of retries</div>
@@ -919,7 +926,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 <div className="section detail" id="setMaxRetries(int)">
 <h3>setMaxRetries</h3>
 <div className="member-signature"><span className="modifiers">public</span>&nbsp;<span className="return-type">void</span>&nbsp;<span className="element-name">setMaxRetries</span><wbr /><span className="parameters">(int&nbsp;value)</span></div>
-<div className="block">Sets the number of times inserts into GPUdb will be retried in the event of an error. After this many retries, <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> will be thrown.</div>
+<div className="block">Sets the number of times a batch is re-sent to the same cluster after a failure that a second attempt may get past, such as a refused connection or a busy server, before the inserter fails over to another cluster, or throws <a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb"><code>BulkInserter.InsertException</code></a> where there is none. A batch is given this budget in place of the connection's <a href="/content/api/java/com/gpudb/GPUdbBase#getMaxRetries()"><code>maxRetries</code></a>, not in addition to it. The default value is 7.</div>
 <div className="dl notes">
 <div className="dt">Parameters:</div>
 <div className="dd"><code>value</code> - the number of retries</div>
@@ -1024,6 +1031,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 <div className="dl notes">
 <div className="dt">Throws:</div>
 <div className="dd"><code><a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb">BulkInserter.InsertException</a></code> - if an error occurs while inserting</div>
+<div className="dd"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" className="external-link">IllegalStateException</a></code> - if this inserter has been closed</div>
 </div>
 </div>
 </li>
@@ -1038,6 +1046,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 <div className="dt">Throws:</div>
 <div className="dd"><code><a href="/content/api/java/com/gpudb/GPUdbException" title="class in com.gpudb">GPUdbException</a></code> - if an error occurs while calculating shard/primary keys</div>
 <div className="dd"><code><a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb">BulkInserter.InsertException</a></code> - if an error occurs while inserting</div>
+<div className="dd"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" className="external-link">IllegalStateException</a></code> - if this inserter has been closed</div>
 </div>
 </div>
 </li>
@@ -1051,6 +1060,7 @@ Closes <a href="/content/api/java/com/gpudb/BulkInserter" title="class in com.gp
 <div className="dd"><code>records</code> - the records to insert</div>
 <div className="dt">Throws:</div>
 <div className="dd"><code><a href="/content/api/java/com/gpudb/BulkInserter.InsertException" title="class in com.gpudb">BulkInserter.InsertException</a></code> - if an error occurs while inserting</div>
+<div className="dd"><code><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" className="external-link">IllegalStateException</a></code> - if this inserter has been closed. Where the close overlaps this call on another thread, the records queued before it are sent by the close, and the rest are refused.</div>
 </div>
 </div>
 </li>

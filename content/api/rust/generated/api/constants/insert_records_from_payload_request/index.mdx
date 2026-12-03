@@ -6,7 +6,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 <div className="kinetica-rustdoc">
 <div className="main-heading">
 <div className="rustdoc-breadcrumbs"><a href="/content/api/rust/index">gpudb\_api</a>::<wbr /><a href="/content/api/rust/generated/index">generated</a>::<wbr /><a href="/content/api/rust/generated/api/index">api</a>::<wbr /><a href="/content/api/rust/generated/api/constants/index">constants</a></div>
-<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L31331">Source</a> </span>
+<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L31402">Source</a> </span>
 </div>
 <div className="details toggle top-doc">
 <div className="docblock">
@@ -127,7 +127,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.AUTO" className="dt constant-def"><code>pub const AUTO: &amp;str = &quot;auto&quot;;</code></div>
 <div className="dd">
-<p>Default. Auto detect compression type.</p>
+<p>Default. Decompress the payload if it is compressed.</p>
 </div>
 <div id="options.AVRO" className="dt constant-def"><code>pub const AVRO: &amp;str = &quot;avro&quot;;</code></div>
 <div className="dd">
@@ -159,7 +159,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.BZIP2" className="dt constant-def"><code>pub const BZIP2: &amp;str = &quot;bzip2&quot;;</code></div>
 <div className="dd">
-<p>bzip2 file compression.</p>
+<p>Same as auto. Named for bzip2, but any supported format is decompressed.</p>
 </div>
 <div id="options.COLUMNS_TO_LOAD" className="dt constant-def"><code>pub const COLUMNS\_TO\_LOAD: &amp;str = &quot;columns\_to\_load&quot;;</code></div>
 <div className="dd">
@@ -193,7 +193,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.COMPRESSION_TYPE" className="dt constant-def"><code>pub const COMPRESSION\_TYPE: &amp;str = &quot;compression\_type&quot;;</code></div>
 <div className="dd">
-<p>Payload compression type.</p>
+<p>Payload compression type. Unless it is none, a payload compressed as gzip, bzip2, zstd or lz4 is recognized by its format and decompressed; other payloads are read as is. A compressed payload that is corrupt or truncated fails the load. Only delimited\_text and json payloads are decompressed; other file types accept only auto and none, and are read as is.</p>
 </div>
 <div id="options.CREATE_TABLE_IF_NOT_EXISTS" className="dt constant-def"><code>pub const CREATE\_TABLE\_IF\_NOT\_EXISTS: &amp;str = &quot;create\_table\_if\_not\_exists&quot;;</code></div>
 <div className="dd">
@@ -260,7 +260,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.GZIP" className="dt constant-def"><code>pub const GZIP: &amp;str = &quot;gzip&quot;;</code></div>
 <div className="dd">
-<p>gzip file compression.</p>
+<p>Same as auto. Named for gzip, but any supported format is decompressed.</p>
 </div>
 <div id="options.HEAD" className="dt constant-def"><code>pub const HEAD: &amp;str = &quot;head&quot;;</code></div>
 <div className="dd">
@@ -312,7 +312,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.NONE" className="dt constant-def"><code>pub const NONE: &amp;str = &quot;none&quot;;</code></div>
 <div className="dd">
-<p>Uncompressed.</p>
+<p>Uncompressed: the payload is read as is.</p>
 </div>
 <div id="options.NUM_TASKS_PER_RANK" className="dt constant-def"><code>pub const NUM\_TASKS\_PER\_RANK: &amp;str = &quot;num\_tasks\_per\_rank&quot;;</code></div>
 <div className="dd">
@@ -437,7 +437,7 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 </div>
 <div id="options.TRANSFORMATIONS" className="dt constant-def"><code>pub const TRANSFORMATIONS: &amp;str = &quot;transformations&quot;;</code></div>
 <div className="dd">
-<p>Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position ($1 for the first input column, $2 for the second, etc.).</p>
+<p>Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position (\$1 for the first input column, \$2 for the second, etc.).</p>
 </div>
 <div id="options.TRIM_SPACE" className="dt constant-def"><code>pub const TRIM\_SPACE: &amp;str = &quot;trim\_space&quot;;</code></div>
 <div className="dd">
@@ -468,6 +468,10 @@ description: "insert_records_from_payload_request — Kinetica Rust API"
 <div id="options.UPDATE_ON_EXISTING_PK" className="dt constant-def"><code>pub const UPDATE\_ON\_EXISTING\_PK: &amp;str = &quot;update\_on\_existing\_pk&quot;;</code></div>
 <div className="dd">
 <p>Specifies the record collision policy for inserting into a table with a primary key. If set to true, any existing table record with primary key values that match those of a record being inserted will be replaced by that new record (the new data will be “upserted”). If set to false, any existing table record with primary key values that match those of a record being inserted will remain unchanged, while the new record will be rejected and the error handled as determined by ignore\_existing\_pk and error\_handling. If the specified table does not have a primary key, then this option has no effect.</p>
+</div>
+<div id="options.ZSTD" className="dt constant-def"><code>pub const ZSTD: &amp;str = &quot;zstd&quot;;</code></div>
+<div className="dd">
+<p>Same as auto. Named for zstd, but any supported format is decompressed.</p>
 </div>
 </div>
 </div>

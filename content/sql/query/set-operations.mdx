@@ -177,3 +177,45 @@ match between the two sets for an item to be eliminated, a lunch item
 that is priced differently as a dinner item would still appear in the
 result set.
 </Info>
+
+<a id="sql-set-op-types"></a>
+
+
+## Result Column Types
+
+
+Each column in the result of a set operation has a type that can hold the values
+of the corresponding columns in both source data sets.  When those columns are
+`DECIMAL`, or one is `DECIMAL` and the other `INTEGER`, the result is a
+`DECIMAL` with:
+
+* a *scale* equal to the larger of the two scales
+* a *precision* equal to the larger number of whole-number digits
+  (`P - S`) in the two columns, plus that scale
+
+An `INTEGER` column counts as `DECIMAL(10,0)`.
+
+If this precision would exceed the maximum of *28*, the scale is reduced so that
+all of the whole-number digits are kept.  Values from the column with more
+decimal places are then rounded, half away from zero, to the reduced scale,
+without any error or warning.
+
+| Source Column Types | Result Type | Source Values | Result Values |
+| --- | --- | --- | --- |
+| `DECIMAL(10,2)`, `DECIMAL(12,4)` | `DECIMAL(12,4)` | `1.25` | `1.2500` |
+| `DECIMAL(10,2)`, `INTEGER` | `DECIMAL(12,2)` | `5` | `5.00` |
+| `DECIMAL(27,0)`, `DECIMAL(10,2)` | `DECIMAL(28,1)` | `1.25`, `-3.75` | `1.3`, `-3.8` |
+| `DECIMAL(28,0)`, `DECIMAL(10,2)` | `DECIMAL(28,0)` | `1.25`, `-3.75` | `1`, `-4` |
+
+To keep the decimal places, cast the column with the most whole-number digits
+to a `DECIMAL` with fewer of them, so that the result fits within *28* digits.
+For example, if no values in `big_value` need more than *26* whole-number
+digits, this result is a `DECIMAL(28,2)`, and `1.25` is returned unchanged:
+
+```sql title="Set Operation Result Type CAST Example"
+SELECT CAST(big_value AS DECIMAL(26,0)) AS amount
+FROM example.big_values
+UNION ALL
+SELECT price AS amount
+FROM example.prices
+```

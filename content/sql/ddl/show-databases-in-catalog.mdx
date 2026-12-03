@@ -1,0 +1,81 @@
+---
+title: SHOW DATABASES IN CATALOG
+---
+
+<a id="sql-show-databases-in-catalog"></a>
+
+
+Lists the databases within an existing
+[catalog](/content/sql/ddl/create-catalog#sql-create-catalog), as its external source reports
+them.
+
+```sql title="SHOW DATABASES IN CATALOG Syntax"
+SHOW DATABASES [<IN | FROM> <catalog name>]
+```
+
+
+<Info>
+This statement queries the external source directly, and will fail
+if it is unreachable.  It requires `READ` access on the *catalog* and
+`CONNECT` access on its *data source*; see
+[GRANT Catalog Permission](/content/sql/security/grant-catalog-permission#sql-security-priv-mgmt-catalog-grant).
+</Info>
+
+
+## Parameters
+
+
+<AccordionGroup>
+
+<Accordion title="IN / FROM" id="in-/-from" defaultOpen>
+
+Interchangeable keywords preceding the *catalog* name.
+
+</Accordion>
+
+<Accordion title="&lt;catalog name&gt;" id="<catalog-name>" defaultOpen>
+
+Name of the existing *catalog* whose databases will be listed.  If
+omitted, the session's [default catalog](/content/sql/ddl/set-catalog#sql-set-catalog) is
+listed.
+
+</Accordion>
+
+</AccordionGroup>
+
+The databases listed depend on the type of *catalog*:
+
+* A *catalog* with a `DATABASE` option lists only that database.
+* A JDBC *catalog* over a source with no schemas, such as *MySQL*, lists its
+  databases.
+* An *Apache Iceberg* *catalog* has namespaces instead of databases, so the
+  statement is rejected; use
+  [SHOW SCHEMAS IN CATALOG](/content/sql/ddl/show-schemas-in-catalog#sql-show-schemas-in-catalog) to list
+  the namespaces.
+* A *Delta Lake* *catalog* lists its *Unity Catalog* catalogs as databases.
+
+
+## Response
+
+
+A single-column result set of `DATABASE_NAME`.
+
+
+## Examples
+
+
+To list the databases within a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 238) */}
+```sql SHOW DATABASES IN CATALOG Example
+SHOW DATABASES IN jdbc_cat
+```
+
+{/* Source: /examples/sql/datalake/datalake.out (lines 294-298) */}
+``` SHOW DATABASES IN CATALOG Output
++-----------------+
+| DATABASE_NAME   |
++-----------------+
+| KINETICA        |
++-----------------+
+```

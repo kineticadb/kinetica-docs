@@ -8,7 +8,7 @@ description: "gpudbfilehandler — Kinetica Python API"
 <div id="class-gpudbfilehandler" className="section">
 <h1>Class GPUdbFileHandler</h1>
 <div className="dl py class">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler"> <span className="em property"><span className="k"><span className="pre">class</span></span><span className="w"> </span></span><span className="sig-prename descclassname"><span className="pre">gpudb.</span></span><span className="sig-name descname"><span className="pre">GPUdbFileHandler</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">db</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><span className="pre">GPUdb</span></a></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L57"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler"> <span className="em property"><span className="k"><span className="pre">class</span></span><span className="w"> </span></span><span className="sig-prename descclassname"><span className="pre">gpudb.</span></span><span className="sig-name descname"><span className="pre">GPUdbFileHandler</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">db</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><span className="pre">GPUdb</span></a></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb_file_handler.GPUdbFileHandler.Options"><span className="pre">Options</span></a><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L474"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>This class exposes convenience methods to upload/download files to/from KIFS from local/KIFS directory.</p>
 <div id="methods" className="section">
@@ -26,7 +26,23 @@ description: "gpudbfilehandler — Kinetica Python API"
 <li>
 <p>download\_file - Download a single file - <a className="reference internal" href="#gpudb.GPUdbFileHandler.download_file" title="gpudb.GPUdbFileHandler.download_file"><code className="xref py py-meth docutils literal notranslate"><span className="pre">download\_file()</span></code></a></p>
 </li>
+<li>
+<p>download\_dir - Download a KIFS directory - <a className="reference internal" href="#gpudb.GPUdbFileHandler.download_dir" title="gpudb.GPUdbFileHandler.download_dir"><code className="xref py py-meth docutils literal notranslate"><span className="pre">download\_dir()</span></code></a></p>
+</li>
+<li>
+<p>ingest - Upload files and ingest them into a table - <a className="reference internal" href="#gpudb.GPUdbFileHandler.ingest" title="gpudb.GPUdbFileHandler.ingest"><code className="xref py py-meth docutils literal notranslate"><span className="pre">ingest()</span></code></a></p>
+</li>
+<li>
+<p>show\_files, show\_directory, show\_directories, show\_all\_directories - Information on KIFS files and directories</p>
+</li>
+<li>
+<p>create\_directory, delete\_directory, delete\_files, delete\_files\_in\_dir</p>
+</li>
+<li>
+<p>kifs\_file\_exists, kifs\_directory\_exists, kifs\_directories\_exist</p>
+</li>
 </ol>
+<p>Files no larger than the split size (<a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb.GPUdbFileHandler.Options"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler.Options</span></code></a>) are transferred in batches, many files a request, and uploaded several batches at once; larger files are transferred in parts, one file at a time.</p>
 <p>Example</p>
 <div className="highlight-default notranslate">
 <div>
@@ -48,11 +64,63 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dd">
 <p>A <a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdb</span></code></a> instance</p>
 </div>
+<div className="dt">options (<span className="em">GPUdbFileHandler.Options</span>) –</div>
+<div className="dd">
+<p>How to transfer files; None for the defaults</p>
 </div>
+</div>
+</div>
+</div>
+<div className="dl py class">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.Options"> <span className="em property"><span className="k"><span className="pre">class</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">Options</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_size\_to\_split:</span> <span className="pre">int</span> <span className="pre">=</span> <span className="pre">&lt;factory&gt;</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">full\_file\_dispatcher\_threadpool\_size:</span> <span className="pre">int</span> <span className="pre">=</span> <span className="pre">5</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">max\_upload\_bytes\_in\_flight:</span> <span className="pre">int</span> <span className="pre">=</span> <span className="pre">134217728</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L506"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>How a <a className="reference internal" href="#gpudb.GPUdbFileHandler" title="gpudb.GPUdbFileHandler"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler</span></code></a> transfers files.</p>
+<div className="dl py attribute">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.Options.file_size_to_split"> <span className="sig-name descname"><span className="pre">file\_size\_to\_split</span></span></div>
+<div className="dd">
+<p>Files up to this size, in bytes, are transferred in batches of up to this size; larger ones, in parts of this size. Default and largest 60 MB.</p>
+<div className="dl field-list simple">
+<div className="dt field-odd">Type<span className="colon">:</span></div>
+<div className="dd field-odd">
+<p>int</p>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py attribute">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.Options.full_file_dispatcher_threadpool_size"> <span className="sig-name descname"><span className="pre">full\_file\_dispatcher\_threadpool\_size</span></span></div>
+<div className="dd">
+<p>How many batches of files are uploaded at once; default 5. 1 uploads them one after another. (Downloads are made one batch at a time.)</p>
+<div className="dl field-list simple">
+<div className="dt field-odd">Type<span className="colon">:</span></div>
+<div className="dd field-odd">
+<p>int</p>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py attribute">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.Options.max_upload_bytes_in_flight"> <span className="sig-name descname"><span className="pre">max\_upload\_bytes\_in\_flight</span></span></div>
+<div className="dd">
+<p>The most bytes of batches being uploaded held in memory at once; default 128 MB. A batch waits for others to finish rather than go over it.</p>
+<div className="dl field-list simple">
+<div className="dt field-odd">Type<span className="colon">:</span></div>
+<div className="dd field-odd">
+<p>int</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py property">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.options"> <span className="em property"><span className="k"><span className="pre">property</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">options</span></span><span className="em property"><span className="p"><span className="pre">:</span></span><span className="w"> </span><a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb_file_handler.GPUdbFileHandler.Options"><span className="pre">Options</span></a></span></div>
+<div className="dd">
+<p>How this handler transfers files (a copy).</p>
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.from_url_info"> <span className="em property"><span className="k"><span className="pre">classmethod</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">from\_url\_info</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">host</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">'http://127.0.0.1:9191'</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">username</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">password</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L103"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.from_url_info"> <span className="em property"><span className="k"><span className="pre">classmethod</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">from\_url\_info</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">host</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">'http://127.0.0.1:9191'</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">username</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">password</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb_file_handler.GPUdbFileHandler.Options"><span className="pre">Options</span></a><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L578"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>Create a <a className="reference internal" href="#gpudb.GPUdbFileHandler" title="gpudb.GPUdbFileHandler"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler</span></code></a> instance from a host URL, user name, and password.</p>
 <p><strong>Parameters</strong></p>
@@ -71,6 +139,10 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dd">
 <p>Password for the user. Defaults to None.</p>
 </div>
+<div className="dt">options (<span className="em">GPUdbFileHandler.Options, optional</span>) –</div>
+<div className="dd">
+<p>How to transfer files. Defaults to None, for the defaults.</p>
+</div>
 </div>
 </div>
 </div>
@@ -88,7 +160,7 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.from_db_instance"> <span className="em property"><span className="k"><span className="pre">classmethod</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">from\_db\_instance</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">db</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><span className="pre">GPUdb</span></a></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L123"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.from_db_instance"> <span className="em property"><span className="k"><span className="pre">classmethod</span></span><span className="w"> </span></span><span className="sig-name descname"><span className="pre">from\_db\_instance</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">db</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><span className="pre">GPUdb</span></a></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb_file_handler.GPUdbFileHandler.Options"><span className="pre">Options</span></a><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L601"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>Create a <a className="reference internal" href="#gpudb.GPUdbFileHandler" title="gpudb.GPUdbFileHandler"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler</span></code></a> from a <a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdb</span></code></a> instance.</p>
 <p><strong>Parameters</strong></p>
@@ -99,6 +171,10 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dd">
 <p>a <a className="reference internal" href="/content/api/python/source/gpudb#gpudb.GPUdb" title="gpudb.GPUdb"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdb</span></code></a> instance</p>
 </div>
+<div className="dt">options (<span className="em">GPUdbFileHandler.Options, optional</span>) –</div>
+<div className="dd">
+<p>How to transfer files</p>
+</div>
 </div>
 </div>
 </div>
@@ -116,7 +192,7 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.upload_file"> <span className="sig-name descname"><span className="pre">upload\_file</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">kifs\_path</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L249"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.upload_file"> <span className="sig-name descname"><span className="pre">upload\_file</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">kifs\_path</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">ttl</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">int</span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">callback</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">Callable</span><span className="p"><span className="pre">\[</span></span><span className="p"><span className="pre">\[</span></span><span className="pre">TransferResult</span><span className="p"><span className="pre">\]</span></span><span className="p"><span className="pre">,</span></span><span className="w"> </span><span className="pre">None</span><span className="p"><span className="pre">\]</span></span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L885"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>Upload a single file to a KIFS directory.</p>
 <p><strong>Parameters</strong></p>
@@ -131,34 +207,78 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dd">
 <p>A KIFS directory to upload (must be existing)</p>
 </div>
+<div className="dt">ttl (<span className="em">int</span>) –</div>
+<div className="dd">
+<p>Minutes the uploaded file is kept for; None, the default, to keep it until deleted</p>
+</div>
+<div className="dt">callback (<span className="em">callable</span>) –</div>
+<div className="dd">
+<p>Given a <code className="xref py py-class docutils literal notranslate"><span className="pre">TransferResult</span></code> for each part of a file uploaded in parts, then for the file</p>
+</div>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.upload_files"> <span className="sig-name descname"><span className="pre">upload\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">list</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">kifs\_path</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L267"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.upload_files"> <span className="sig-name descname"><span className="pre">upload\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">kifs\_path</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">recursive</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">False</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">ttl</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">int</span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">callback</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">Callable</span><span className="p"><span className="pre">\[</span></span><span className="p"><span className="pre">\[</span></span><span className="pre">TransferResult</span><span className="p"><span className="pre">\]</span></span><span className="p"><span className="pre">,</span></span><span className="w"> </span><span className="pre">None</span><span className="p"><span className="pre">\]</span></span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L904"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
-<p>Upload a list of files to a KIFS directory.</p>
+<p>Upload local files, directories and glob patterns to a KIFS directory.</p>
+<p>Each name may be:</p>
+<ul className="simple">
+<li>
+<p>a file, uploaded to <span className="cite">kifs\_path</span> under its own name;</p>
+</li>
+<li>
+<p>a directory, whose files are uploaded to <span className="cite">kifs\_path</span> – with <span className="cite">recursive</span>, those of its subdirectories too, to the same subdirectories of <span className="cite">kifs\_path</span>;</p>
+</li>
+<li>
+<p>a glob pattern (e.g. “/data/<span className="em">.csv”, “/data/\*</span>/<span className="em">.csv”), whose files are uploaded to \`kifs\_path\` under their paths from the pattern’s last directory without wildcards (“/data”); with \`recursive\`, a pattern for file names (“/data/</span>.csv”) is matched in every subdirectory too.</p>
+</li>
+</ul>
+<p>Every file is uploaded once, and the rest are uploaded when one fails; then every failure is reported. Files up to the split size (<a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb.GPUdbFileHandler.Options"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler.Options</span></code></a>) are uploaded in batches, several at once; larger ones in parts, one at a time.</p>
 <p><strong>Parameters</strong></p>
 <div className="blockquote">
 <div>
 <div className="dl simple">
-<div className="dt">file\_names (<span className="em">list</span>) –</div>
+<div className="dt">file\_names (<span className="em">list or str</span>) –</div>
 <div className="dd">
-<p>List of full local file paths</p>
+<p>Local files, directories or glob patterns</p>
 </div>
 <div className="dt">kifs\_path (<span className="em">str</span>) –</div>
 <div className="dd">
 <p>Name of an existent KIFS directory</p>
 </div>
+<div className="dt">recursive (<span className="em">bool</span>) –</div>
+<div className="dd">
+<p>Whether directories, and patterns for file names, take in their subdirectories; default False</p>
+</div>
+<div className="dt">ttl (<span className="em">int</span>) –</div>
+<div className="dd">
+<p>Minutes the uploaded files are kept for; None, the default, to keep them until deleted</p>
+</div>
+<div className="dt">callback (<span className="em">callable</span>) –</div>
+<div className="dd">
+<p>Given a <code className="xref py py-class docutils literal notranslate"><span className="pre">TransferResult</span></code> for each file uploaded or failed, and for each part of a file uploaded in parts, on the calling thread</p>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">gpudb.GPUdbException –</div>
+<div className="dd">
+<p>before anything is uploaded, if a name matches no file, or two files would be uploaded to the same KIFS path; after, if any upload failed, naming every file that failed (and giving them as the error’s <span className="cite">failures</span>, a dict of file name to error message)</p>
+</div>
 </div>
 </div>
 </div>
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.download_file"> <span className="sig-name descname"><span className="pre">download\_file</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">local\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L301"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.download_file"> <span className="sig-name descname"><span className="pre">download\_file</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">local\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">overwrite</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">callback</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">Callable</span><span className="p"><span className="pre">\[</span></span><span className="p"><span className="pre">\[</span></span><span className="pre">TransferResult</span><span className="p"><span className="pre">\]</span></span><span className="p"><span className="pre">,</span></span><span className="w"> </span><span className="pre">None</span><span className="p"><span className="pre">\]</span></span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1105"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <div className="dl simple">
 <div className="dt">Download a single file to a local directory.</div>
@@ -178,6 +298,14 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dd">
 <p>Name of the local directory to save the file in</p>
 </div>
+<div className="dt">overwrite (<span className="em">bool</span>) –</div>
+<div className="dd">
+<p>Whether to replace a local file of the same name; default True. If False, such a file is kept, with a warning, and the KIFS file is not downloaded</p>
+</div>
+<div className="dt">callback (<span className="em">callable</span>) –</div>
+<div className="dd">
+<p>Given a <code className="xref py py-class docutils literal notranslate"><span className="pre">TransferResult</span></code> for each part of a file downloaded in parts, then for the file</p>
+</div>
 </div>
 </div>
 </div>
@@ -195,20 +323,41 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 </div>
 </div>
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.download_files"> <span className="sig-name descname"><span className="pre">download\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">list</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">local\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L323"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.download_files"> <span className="sig-name descname"><span className="pre">download\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">local\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">overwrite</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">callback</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">Callable</span><span className="p"><span className="pre">\[</span></span><span className="p"><span className="pre">\[</span></span><span className="pre">TransferResult</span><span className="p"><span className="pre">\]</span></span><span className="p"><span className="pre">,</span></span><span className="w"> </span><span className="pre">None</span><span className="p"><span className="pre">\]</span></span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1131"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
-<p>Download a list of files from KIFS.</p>
+<p>Download KIFS files, directories and wildcard patterns to a local directory.</p>
+<p>Each name may be:</p>
+<ul className="simple">
+<li>
+<p>a KIFS file, saved in <span className="cite">local\_dir</span> under its own name;</p>
+</li>
+<li>
+<p>a KIFS directory, whose files are saved in <span className="cite">local\_dir</span> under their paths in it, subdirectories created as needed;</p>
+</li>
+<li>
+<p>a wildcard pattern (e.g. <code className="docutils literal notranslate"><span className="pre">&quot;mydir/\*.csv&quot;</span></code>; <code className="docutils literal notranslate"><span className="pre">\*</span></code> and <code className="docutils literal notranslate"><span className="pre">?</span></code> as KIFS takes them, <code className="docutils literal notranslate"><span className="pre">\*</span></code> matching across subdirectories too), whose files are saved under their paths from the pattern’s last directory without wildcards.</p>
+</li>
+</ul>
+<p>Every file is downloaded once, and the rest are downloaded when one fails; then every failure is reported. Files up to the split size (<a className="reference internal" href="#gpudb.GPUdbFileHandler.Options" title="gpudb.GPUdbFileHandler.Options"><code className="xref py py-class docutils literal notranslate"><span className="pre">GPUdbFileHandler.Options</span></code></a>) are downloaded in batches, one batch at a time; larger ones in parts, one at a time.</p>
 <p><strong>Parameters</strong></p>
 <div className="blockquote">
 <div>
 <div className="dl simple">
-<div className="dt">file\_names (<span className="em">list</span>) –</div>
+<div className="dt">file\_names (<span className="em">list or str</span>) –</div>
 <div className="dd">
-<p>A list of file names (full KIFS paths)</p>
+<p>KIFS files, directories or wildcard patterns</p>
 </div>
 <div className="dt">local\_dir (<span className="em">str</span>) –</div>
 <div className="dd">
 <p>Name of the local directory to save the files in</p>
+</div>
+<div className="dt">overwrite (<span className="em">bool</span>) –</div>
+<div className="dd">
+<p>Whether to replace local files of the same names; default True. If False, such files are kept, with a warning, and the KIFS files not downloaded</p>
+</div>
+<div className="dt">callback (<span className="em">callable</span>) –</div>
+<div className="dd">
+<p>Given a <code className="xref py py-class docutils literal notranslate"><span className="pre">TransferResult</span></code> for each file downloaded, failed or skipped, and for each part of a file downloaded in parts</p>
 </div>
 </div>
 </div>
@@ -219,11 +368,226 @@ file_handler.download_file(file_name="~anonymous/some_file_name", local_dir="/ho
 <div className="dl simple">
 <div className="dt">gpudb.GPUdbException –</div>
 <div className="dd">
-<p>In case of an exception thrown by the server or in case the local directory doesn’t exist</p>
+<p>before anything is downloaded, if the local directory does not exist, a name matches no KIFS file, or two KIFS files would be saved as the same local file; after, if any download failed, naming every file that failed (and giving them as the error’s <span className="cite">failures</span>, a dict of KIFS file name to error message)</p>
 </div>
 </div>
 </div>
 </div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.download_dir"> <span className="sig-name descname"><span className="pre">download\_dir</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">kifs\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">local\_dir</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">overwrite</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">callback</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">Callable</span><span className="p"><span className="pre">\[</span></span><span className="p"><span className="pre">\[</span></span><span className="pre">TransferResult</span><span className="p"><span className="pre">\]</span></span><span className="p"><span className="pre">,</span></span><span className="w"> </span><span className="pre">None</span><span className="p"><span className="pre">\]</span></span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1176"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Download every file in a KIFS directory to a local directory, under their paths in it. An empty directory downloads nothing.</p>
+<p><strong>Parameters</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">kifs\_dir (<span className="em">str</span>) –</div>
+<div className="dd">
+<p>Name of the KIFS directory</p>
+</div>
+<div className="dt">local\_dir (<span className="em">str</span>) –</div>
+<div className="dd">
+<p>Name of the local directory to save the files in</p>
+</div>
+<div className="dt">overwrite (<span className="em">bool</span>) –</div>
+<div className="dd">
+<p>Whether to replace local files of the same names; default True</p>
+</div>
+<div className="dt">callback (<span className="em">callable</span>) –</div>
+<div className="dd">
+<p>as <a className="reference internal" href="#gpudb.GPUdbFileHandler.download_files" title="gpudb.GPUdbFileHandler.download_files"><code className="xref py py-meth docutils literal notranslate"><span className="pre">download\_files()</span></code></a> takes it</p>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">gpudb.GPUdbException –</div>
+<div className="dd">
+<p>as <a className="reference internal" href="#gpudb.GPUdbFileHandler.download_files" title="gpudb.GPUdbFileHandler.download_files"><code className="xref py py-meth docutils literal notranslate"><span className="pre">download\_files()</span></code></a> does; and if the KIFS directory does not exist</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.ingest"> <span className="sig-name descname"><span className="pre">ingest</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">table\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">ingest\_options</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">IngestOptions</span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">create\_table\_options</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">TableCreationOptions</span><span className="w"> </span><span className="p"><span className="pre">|</span></span><span className="w"> </span><span className="pre">None</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">None</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">IngestResult</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1355"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Upload local files to KIFS and ingest them into a table, creating it if it does not exist.</p>
+<p>The files are staged in a new directory under the user’s KIFS home directory (\~/&lt;uuid&gt;), ingested with /insert/records/fromfiles, and the staged copies deleted afterwards, whether or not the upload or the ingest succeeded.</p>
+<p><strong>Parameters</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">file\_names (<span className="em">list or str</span>) –</div>
+<div className="dd">
+<p>Local files, directories or glob patterns to ingest, as <a className="reference internal" href="#gpudb.GPUdbFileHandler.upload_files" title="gpudb.GPUdbFileHandler.upload_files"><code className="xref py py-meth docutils literal notranslate"><span className="pre">upload\_files()</span></code></a> takes them (without recursion); each file is ingested once</p>
+</div>
+<div className="dt">table\_name (<span className="em">str</span>) –</div>
+<div className="dd">
+<p>The table to ingest into</p>
+</div>
+<div className="dt">ingest\_options (<span className="em">IngestOptions</span>) –</div>
+<div className="dd">
+<p>How to read and ingest the files; None for the server’s defaults</p>
+</div>
+<div className="dt">create\_table\_options (<span className="em">TableCreationOptions</span>) –</div>
+<div className="dd">
+<p>How to create the table, if it does not exist; None for the server’s defaults</p>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Returns</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">IngestResult –</div>
+<div className="dd">
+<p>the table, and the records inserted, skipped and</p>
+</div>
+</div>
+<p>updated</p>
+</div>
+</div>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">GPUdbException –</div>
+<div className="dd">
+<p>if a name matches no file, two files would be staged as one (two files of the same name not under one directory or pattern), an option is invalid, or the upload or ingest fails</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.show_files"> <span className="sig-name descname"><span className="pre">show\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">kifs\_paths</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">List</span><span className="p"><span className="pre">\[</span></span><span className="pre">KifsFileInfo</span><span className="p"><span className="pre">\]</span></span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1462"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Information on KIFS files: those named, and those in the directories and wildcard patterns named (\* and ?).</p>
+<p><strong>Parameters</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">kifs\_paths (<span className="em">list or str</span>) –</div>
+<div className="dd">
+<p>KIFS files, directories or patterns</p>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Returns</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">list of KifsFileInfo –</div>
+<div className="dd">
+<p>each file’s name, size, creator and creation</p>
+</div>
+</div>
+<p>time (<span className="em">milliseconds since the epoch</span>)</p>
+</div>
+</div>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">gpudb.GPUdbException –</div>
+<div className="dd">
+<p>if the server cannot list them (a name not found, say)</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.show_directory"> <span className="sig-name descname"><span className="pre">show\_directory</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">List</span><span className="p"><span className="pre">\[</span></span><span className="pre">KifsDirectoryInfo</span><span className="p"><span className="pre">\]</span></span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1493"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Information on a KIFS directory (“\~” for the user’s home).</p>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">gpudb.GPUdbException –</div>
+<div className="dd">
+<p>if the server cannot show it (it does not exist, say)</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.show_directories"> <span className="sig-name descname"><span className="pre">show\_directories</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_names</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">List</span><span className="p"><span className="pre">\[</span></span><span className="pre">KifsDirectoryInfo</span><span className="p"><span className="pre">\]</span></span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1503"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Information on KIFS directories, in the order named.</p>
+<p><strong>Raises</strong></p>
+<div className="blockquote">
+<div>
+<div className="dl simple">
+<div className="dt">gpudb.GPUdbException –</div>
+<div className="dd">
+<p>if the server cannot show one</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.show_all_directories"> <span className="sig-name descname"><span className="pre">show\_all\_directories</span></span><span className="sig-paren">(</span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">List</span><span className="p"><span className="pre">\[</span></span><span className="pre">KifsDirectoryInfo</span><span className="p"><span className="pre">\]</span></span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1515"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Information on every KIFS directory the user can see.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.create_directory"> <span className="sig-name descname"><span className="pre">create\_directory</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">no\_error\_if\_exists</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1520"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Create a KIFS directory; one that exists is left as it is, unless <span className="cite">no\_error\_if\_exists</span> is False, which makes it an error.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.delete_directory"> <span className="sig-name descname"><span className="pre">delete\_directory</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">recursive</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">no\_error\_if\_not\_exists</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1529"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Delete a KIFS directory, and, with <span className="cite">recursive</span> (the default), the files under it; one that does not exist is no error unless <span className="cite">no\_error\_if\_not\_exists</span> is False.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.delete_files"> <span className="sig-name descname"><span className="pre">delete\_files</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_names</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">no\_error\_if\_not\_exists</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1540"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Delete KIFS files; ones that do not exist are no error unless <span className="cite">no\_error\_if\_not\_exists</span> is False.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.delete_files_in_dir"> <span className="sig-name descname"><span className="pre">delete\_files\_in\_dir</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">no\_error\_if\_not\_exists</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">bool</span></span><span className="w"> </span><span className="o"><span className="pre">=</span></span><span className="w"> </span><span className="default_value"><span className="pre">True</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">None</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1549"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Delete every file in a KIFS directory, leaving the directory. A directory that does not exist is no error unless <span className="cite">no\_error\_if\_not\_exists</span> is False.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.kifs_file_exists"> <span className="sig-name descname"><span className="pre">kifs\_file\_exists</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">file\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">bool</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1564"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Whether a KIFS file exists (“\~” for the user’s home directory may start its path).</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.kifs_directory_exists"> <span className="sig-name descname"><span className="pre">kifs\_directory\_exists</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_name</span></span><span className="p"><span className="pre">:</span></span><span className="w"> </span><span className="n"><span className="pre">str</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">bool</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1576"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Whether a KIFS directory exists (“\~” for the user’s home). A “subdirectory” in a file’s path is not a KIFS directory.</p>
+</div>
+</div>
+<div className="dl py method">
+<div className="dt sig sig-object py" id="gpudb.GPUdbFileHandler.kifs_directories_exist"> <span className="sig-name descname"><span className="pre">kifs\_directories\_exist</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">dir\_names</span></span></span><span className="sig-paren">)</span> <span className="sig-return"><span className="sig-return-icon">&#x2192;</span> <span className="sig-return-typehint"><span className="pre">bool</span></span></span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb_file_handler.py#L1588"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dd">
+<p>Whether every one of the given KIFS directories exists.</p>
 </div>
 </div>
 </div>

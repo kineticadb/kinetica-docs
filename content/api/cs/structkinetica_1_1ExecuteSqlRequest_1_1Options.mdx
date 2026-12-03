@@ -54,7 +54,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </tr>
 <tr className="memdesc:aff2fced546db122a40f4b75129ae75f0">
 <td className="mdescLeft">&#160;</td>
-<td className="mdescRight">If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed joins in servicing the given query. <br /></td>
+<td className="mdescRight">\[DEPRECATED&ndash;please use <a className="el" href="#a9e976930efdbd9e029bcfb974edd4837">DISTRIBUTED\_OPERATIONS</a> instead\] If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed joins in servicing the given query. <br /></td>
 </tr>
 <tr className="separator:aff2fced546db122a40f4b75129ae75f0">
 <td className="memSeparator" colSpan="2">&#160;</td>
@@ -65,7 +65,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </tr>
 <tr className="memdesc:a9e976930efdbd9e029bcfb974edd4837">
 <td className="mdescLeft">&#160;</td>
-<td className="mdescRight">If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed operations in servicing the given query. <br /></td>
+<td className="mdescRight">Controls whether distributed operations (resharding, replication) can be used by the query planner to service the given query. <br /></td>
 </tr>
 <tr className="separator:a9e976930efdbd9e029bcfb974edd4837">
 <td className="memSeparator" colSpan="2">&#160;</td>
@@ -302,7 +302,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </div>
 <div className="memdoc">
 <p>Use the supplied value as the <a href="/content/concepts/schemas/#default-schema" target="_top">default schema</a> when processing this SQL command. </p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L432">432</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L449">449</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="aff2fced546db122a40f4b75129ae75f0"></div>
@@ -323,14 +323,14 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </table>
 </div>
 <div className="memdoc">
-<p>If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed joins in servicing the given query. </p>
+<p>\[DEPRECATED&ndash;please use <a className="el" href="#a9e976930efdbd9e029bcfb974edd4837">DISTRIBUTED\_OPERATIONS</a> instead\] If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed joins in servicing the given query. </p>
 <p>Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed. Supported values:</p>
 <ul>
 <li> <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a> </li>
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L112">112</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L114">114</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a9e976930efdbd9e029bcfb974edd4837"></div>
@@ -351,14 +351,15 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </table>
 </div>
 <div className="memdoc">
-<p>If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed operations in servicing the given query. </p>
-<p>Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed. Supported values:</p>
+<p>Controls whether distributed operations (resharding, replication) can be used by the query planner to service the given query. </p>
+<p>If <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>, enables the use of distributed operations in servicing the given query. The planner may redistribute data among the cluster's ranks, either resharding it on the needed columns or replicating it, so that operations on data that is not already distributed compatibly can run. This applies to joins between tables that are not sharded on their join columns, or that mix sharded and replicated tables, and to set operations (UNION, INTERSECT, EXCEPT) over inputs with differing distributions. It also lets the planner shard intermediate results, such as aggregations on their grouping columns, to reduce the data that later steps of the query must move.</p>
+<p>If <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>, no data is redistributed, and any query requiring a distributed join or set operation will fail; hints can be used in the query to change the distribution of the source data to allow the query to succeed. This option has no effect when the data being queried is in a single shard. Supported values:</p>
 <ul>
 <li> <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a> </li>
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L134">134</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L151">151</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a3044a4a1e8a617231f065a6d09cdb2c6"></div>
@@ -408,7 +409,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>: Treat as errors any inserts/updates that result in primary key collisions with existing records. </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L175">175</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L192">192</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a2cc684243bbc68aedf939980f0bee7cc"></div>
@@ -436,7 +437,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L194">194</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L211">211</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="acffb43e4ce9ec2ca35be41ac1dac83a2"></div>
@@ -459,7 +460,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <div className="memdoc">
 <p>When specified (or <a className="el" href="#a666b6313113f063979c8f334348baf25">PAGING\_TABLE\_TTL</a> is set), the system will create a paging table to hold the results of the query, when the output has more records than are in the response (i.e., when <a className="el" href="/content/api/cs/classkinetica_1_1ExecuteSqlResponse#a20eef9151163bb66062111fec170af98">has\_more\_records</a> is <a className="el" href="/content/api/cs/structkinetica_1_1ExecuteSqlResponse_1_1HasMoreRecords#a0a29e84971e2b8c7008b81ad72bdf04f">TRUE</a>). </p>
 <p>If the specified paging table exists, the records from the paging table are returned without re-evaluating the query. It is the caller's responsibility to clear the <a className="el" href="/content/api/cs/classkinetica_1_1ExecuteSqlResponse#a1f8d5ccaf2eb44e38c3ab55a6f7548ff">paging\_table</a> and other tables in the <a className="el" href="/content/api/cs/structkinetica_1_1ExecuteSqlResponse_1_1Info#ada58c67efefe44d1180e8d0305fe27e5">RESULT\_TABLE\_LIST</a> (both returned in the response) when they are done with this query. </p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L212">212</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L229">229</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a666b6313113f063979c8f334348baf25"></div>
@@ -482,7 +483,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <div className="memdoc">
 <p>Sets the <a href="/content/concepts/ttl/" target="_top">TTL</a> of the paging table. </p>
 <p>-1 indicates no timeout. Setting this option will cause a paging table to be generated when needed. The <a className="el" href="/content/api/cs/classkinetica_1_1ExecuteSqlResponse#a1f8d5ccaf2eb44e38c3ab55a6f7548ff">paging\_table</a> and other tables in the <a className="el" href="/content/api/cs/structkinetica_1_1ExecuteSqlResponse_1_1Info#ada58c67efefe44d1180e8d0305fe27e5">RESULT\_TABLE\_LIST</a> (both returned in the response) will be automatically cleared after the TTL expires, if set to a positive number. However, it is still recommended that the caller clear these tables when they are done with this query.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L225">225</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L242">242</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="af30527b820c209626c9ba5e0d553f310"></div>
@@ -510,7 +511,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L243">243</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L260">260</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a329c23df45b60aa81047a0739f8299db"></div>
@@ -538,7 +539,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L261">261</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L278">278</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a0fc4cba9894b18b482e7bb689b8305a1"></div>
@@ -566,7 +567,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L282">282</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L299">299</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a185f8f6e6422a5ddb8abf2c7155645db"></div>
@@ -594,7 +595,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L300">300</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L317">317</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a94cb8ee369be7eb92c19269dbf525ff9"></div>
@@ -617,7 +618,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <div className="memdoc">
 <p>Query parameters in JSON array or arrays (for inserting multiple rows). </p>
 <p>This can be used instead of <a className="el" href="/content/api/cs/classkinetica_1_1ExecuteSqlRequest#a6333c133550e2e2c33fbb380b7b46c14" title="An array of binary-encoded data for the records to be binded to the SQL query.">ExecuteSqlRequest.data</a> and <a className="el" href="/content/api/cs/classkinetica_1_1ExecuteSqlRequest#a7fb814af61a95b23f190b2c425d2109b" title="Avro schema of ExecuteSqlRequest.data.">ExecuteSqlRequest.request\_schema\_str</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L307">307</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L324">324</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="ad290c2ba361293581332eece4b5bb386"></div>
@@ -645,7 +646,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L325">325</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L342">342</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a45349680a4f82bac547ca5c6749b77f8"></div>
@@ -673,7 +674,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L343">343</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L360">360</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a4150c15308c08d03bd826246f3c5b9cc"></div>
@@ -701,7 +702,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L361">361</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L378">378</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="a95e0cc60832e386efb127176cb869cc9"></div>
@@ -745,7 +746,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 </div>
 <div className="memdoc">
 <p>Sets the <a href="/content/concepts/ttl/" target="_top">TTL</a> of the intermediate result tables used in query execution. </p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L366">366</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L383">383</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="ad7dca9b112ec6c85faba9016360a7631"></div>
@@ -773,7 +774,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>: Reject the insert or update when it results in a primary key collision with an existing record. </li>
 </ul>
 <p>The default value is <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L403">403</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L420">420</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <div id="abeb5dac19c9b1bb8fb0b0f870baab540"></div>
@@ -801,7 +802,7 @@ description: "kinetica.ExecuteSqlRequest.Options — Kinetica C# API"
 <li> <a className="el" href="#a3044a4a1e8a617231f065a6d09cdb2c6">FALSE</a> </li>
 </ul>
 <p>The default value is <a className="el" href="#a95e0cc60832e386efb127176cb869cc9">TRUE</a>.</p>
-<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L426">426</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
+<p className="definition">Definition at line <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs#L443">443</a> of file <a className="el" href="https://github.com/kineticadb/kinetica-api-cs/blob/master/Kinetica/Protocol/ExecuteSql.cs">ExecuteSql.cs</a>.</p>
 </div>
 </div>
 <hr />

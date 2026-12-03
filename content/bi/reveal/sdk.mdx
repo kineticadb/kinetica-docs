@@ -24,15 +24,17 @@ in the *slice*, as well as what interactions are available to users.
 ## Software Stack
 
 
-*Reveal* is a web application with a *Python* (currently requires version
-`3.10`) backend server and mostly *JavaScript*/*React* frontend client. It uses
-*Flask AppBuilder* as its server-side web framework. The client-side code is
-primarily a single page app design which leverages bundled *JavaScript* built
-using *webpack* from a *Node* (requires version `6.9.0+`) project structure.
+*Reveal* is a web application with a *Python* (version `3.12`) backend server
+and mostly *JavaScript*/*React* frontend client. It uses *Flask AppBuilder* as
+its server-side web framework. The client-side code is primarily a single page
+app design which leverages bundled *JavaScript* built using *webpack* from a
+*Node* project structure.  *Reveal* includes its own copy of *Node* & *npm*,
+which the *Reveal SDK* runs on.
 
-For database connections, *Reveal* uses *PyODBC* to query *Kinetica* via a
-custom *SQLAlchemy* connector. Some [slices](/content/bi/reveal#reveal-slices) also interact
-with *Kinetica* via API endpoints. It is recommended that, in addition to
+For database connections, *Reveal* uses *SQLAlchemy* to query *Kinetica* over
+the [PostgreSQL Wire Protocol](/content/connectors/psql_wire_protocol#pwp). Some
+[slices](/content/bi/reveal#reveal-slices) also interact with *Kinetica* via API
+endpoints. It is recommended that, in addition to
 basic knowledge of the endpoint API, a custom *slice type* developer have some
 familiarity with the following technologies:
 
@@ -117,9 +119,9 @@ represented in the *dashboard* by those parameters and a re-rendering of other
 5. The *Filter slice* broadcasts the GUID to all other *slices* in the
    *dashboard*.
 
-6. All other *slices* uses the new GUID to load data from the database either
-   via SQL/ODBC or additional *JavaScript* API endpoint calls and then renders
-   their respective visualization.
+6. All other *slices* use the new GUID to load data from the database either
+   via SQL or additional *JavaScript* API endpoint calls and then render their
+   respective visualizations.
 
 
 <Info>
@@ -158,6 +160,9 @@ developers in creating new custom [slice types](/content/bi/reveal#reveal-slices
   another *Kinetica* installation; useful for deploying to production
 * **Installing** a custom *slice type* package from another *Kinetica*
   environment into a local development *Reveal* app
+* **Removing** a custom *slice type* from *Reveal*
+* **Backing up** & **restoring** custom *slice types* and themes across
+  *Kinetica* upgrades
 
 
 <Info>
@@ -167,9 +172,9 @@ the remainder of this guide.
 </Info>
 
 *Reveal* is designed in such a way that all code and static resources for a
-given *slice type* reside in their own folder.  Each *slice type* folder is
-located under the <Badge color="gray">slices</Badge> folder in the *Reveal SDK* home directory.  A
-*slice type* folder must contain at least four files:
+given *slice type* reside in their own folder, named after the *slice type*.
+The <Badge color="blue-destructive">slice-create</Badge> command generates a new *slice type* folder
+with these five files:
 
 * [Node Project File](#node-project-file) - <Badge color="gray">package.json</Badge>: defines some attributes of the
   *slice type* and any required dependencies
@@ -177,28 +182,29 @@ located under the <Badge color="gray">slices</Badge> folder in the *Reveal SDK* 
 * [Python Slice Class](#python-slice-class) - <Badge color="gray">__init__.py</Badge>: defines the server-side data
   request and response handlers that will read data from the database
 
-* [JavaScript Slice Renderer](#javascript-slice-renderer) - <Badge color="gray">&lt;slice_name&gt;.jsx</Badge>: contains a plain
-  function that must return an object with a render function
+* [JavaScript Slice Renderer](#javascript-slice-renderer) - <Badge color="gray">viz.js</Badge>: contains a plain
+  function that must return an object with a render function; the file used is
+  the one named by `main` in <Badge color="gray">package.json</Badge>
+
+* [Cascading Style Sheets](#cascading-style-sheets) - <Badge color="gray">viz.css</Badge>: style definitions for the
+  *slice*
 
 * [Thumbnail Icon](#thumbnail-icon) - <Badge color="gray">&lt;slice_name&gt;.png</Badge>: image that represents the icon
   for the *slice type*
 
-Additionally, the folder can also contain any external <Badge color="gray">\*.css</Badge> or
-additional *React* <Badge color="gray">\*.jsx</Badge> component files required by the *slice*.
+Additionally, the folder can also contain any other <Badge color="gray">\*.css</Badge> or
+*React* <Badge color="gray">\*.jsx</Badge> component files required by the *slice*.
 
 In the following sections, we’ll be using our **Kinetica Big Number**
-*slice type* as an example.  It is structured as follows, under the *Reveal SDK*
-home directory:
+*slice type* as an example.  It is installed with *Reveal*, in the
+<Badge color="gray">/opt/gpudb/connectors/reveal/lib/python3.12/site-packages/caravel/slices/kinetica_bignumber</Badge>
+folder, and is structured as follows:
 
-* <Badge color="gray">/slices</Badge>
-
-  * <Badge color="gray">/kinetica_big_number</Badge>
-
-    * <Badge color="gray">__init__.py</Badge>
-    * <Badge color="gray">kinetica_big_number.css</Badge>
-    * <Badge color="gray">kinetica_big_number.jsx</Badge>
-    * <Badge color="gray">kinetica_big_number.png</Badge>
-    * <Badge color="gray">package.json</Badge>
+* <Badge color="gray">__init__.py</Badge>
+* <Badge color="gray">kinetica_big_number.css</Badge>
+* <Badge color="gray">kinetica_big_number.jsx</Badge>
+* <Badge color="gray">kinetica_big_number.png</Badge>
+* <Badge color="gray">package.json</Badge>
 
 
 <a id="node-project-file"></a>
@@ -457,7 +463,7 @@ an object with a `render` and a `resize` function as properties. These
 functions are called by the *dashboard* or *slice* editor screens to render the
 *slice* when needed. The `render` function is responsible for managing
 everything required for the *slice* including, but not exclusive to,
-resetting/clearing the *slice*, fetching data from ODBC/API, manipulating the
+resetting/clearing the *slice*, fetching data via SQL or the API, manipulating the
 DOM to draw the desired visualization, and also handling user events for
 interactive *slices*.
 
@@ -469,7 +475,7 @@ Bundled utilities and other functions can be imported using the <Badge color="gr
 prefix.  These include utilities for publishing and subscribing to message
 channels, as well as color-picking helpers.  The <Badge color="gray">kReveal</Badge> prefix is
 actually an alias for
-<Badge color="gray">/opt/gpudb/connectors/reveal/lib/python2.7/site-packages/caravel-0.11.0-py2.7.egg/caravel/static/assets/</Badge>,
+<Badge color="gray">/opt/gpudb/connectors/reveal/lib/python3.12/site-packages/caravel/static/assets/</Badge>,
 so any *JavaScript* files in that directory would be available.  An example
 import would be:
 
@@ -477,23 +483,26 @@ import would be:
 import KineticaTheme from 'kReveal/utils/kineticaTheme';
 ```
 
-Any *node* modules that are installed locally to the *slice* must be imported
-using the relative path to the module.  This is because all the packages are
-only searched for in *Reveal’s* <Badge color="gray">node_modules</Badge> folder if a relative or
-absolute path is not used.  For example:
+To use an *npm* package in a *slice*, add it to the `dependencies` in the
+*slice's* <Badge color="gray">package.json</Badge> and import it by name.  The SDK installs the
+package into the *slice's* own <Badge color="gray">node_modules</Badge> folder when it builds
+the *slice*.  For example:
 
 ```js
-// This will NOT work!
-import bluebird from 'bluebird';
-
-// This will work.
-import bluebird from './node_modules/bluebird';
+import numeral from 'numeral';
 ```
+
+
+<Note>
+Add data to the page with *D3's* `.text()`, not `.html()`.
+Values from the database or from the *slice* form are then shown exactly as
+written, rather than being run as page markup.
+</Note>
 
 
 <Info>
 The code below has been simplified for demonstration. The full source
-is available in the <Badge color="gray">slices</Badge> folder in the SDK Home directory.
+is available in the <Badge color="gray">kinetica_bignumber</Badge> *slice type* folder.
 </Info>
 
 {/* Source: examples/kinetica_big_number.jsx */}
@@ -628,6 +637,7 @@ as the *slice type*: <Badge color="gray">&lt;slice_name&gt;.png</Badge>.
 </Columns>
 
 
+<a id="cascading-style-sheets"></a>
 ### Cascading Style Sheets
 
 
@@ -639,7 +649,7 @@ selector to limit the scope of the style so it does not conflict with any other
 
 <Info>
 The code below has been simplified for demonstration. The full source
-is available in the <Badge color="gray">slices</Badge> folder in the SDK Home directory.
+is available in the <Badge color="gray">kinetica_bignumber</Badge> *slice type* folder.
 </Info>
 
 {/* Source: examples/kinetica_big_number.css (lines 1-14) */}
@@ -675,27 +685,26 @@ available for use.
 
 <Note>
 Running any *npm* or SDK command requires `root` or
-`gpudb` user permissions.
+`gpudb` user permissions.  The commands in this guide use
+`sudo env PATH=$PATH`, which runs them as `root` while keeping
+*Reveal's* *Node* on the path.
 </Note>
 
 
 <Note>
-Reveal SDK development requires an internet connection. If there
-are firewall rules enabled for `git` (native `git` transport uses TCP
-port 9418), run the following before attempting to install any NPM packages:
-
-```
-git config --global url."https://".insteadOf git://
-```
+An internet connection is required the first time a *slice type*
+that uses *npm* packages is built, so the packages can be downloaded.
 </Note>
+
+If *Kinetica* is installed in a non-standard location, set
+`KINETICA_INSTALLED_PATH` to the top-level *Kinetica* directory
+before running any of the SDK commands; the default is
+<Badge color="gray">/opt/gpudb</Badge>.
 
 1. Install *Kinetica* database and make sure the service is up and running.
    Refer to [Kinetica Installation](/content/install).
 
-2. Install *git*.  See [Git Downloads](https://git-scm.com/downloads) for
-   details.
-
-3. Reveal is packaged with *Node* & *npm*, located in
+2. Reveal is packaged with *Node* & *npm*, located in
    <Badge color="gray">/opt/gpudb/connectors/reveal/bin</Badge>.  This directory should be added to
    the system path for development:
 
@@ -707,7 +716,13 @@ git config --global url."https://".insteadOf git://
 1. Install the *Reveal SDK*:
 
    ```bash
-   npm install -g /opt/gpudb/connectors/reveal/sdk
+   sudo env PATH=$PATH npm install -g /opt/gpudb/connectors/reveal/sdk
+   ```
+
+1. Verify the installation; this displays the *Reveal SDK* version:
+
+   ```bash
+   reveal-sdk --version
    ```
 
 
@@ -729,7 +744,7 @@ git config --global url."https://".insteadOf git://
    <Badge color="blue-destructive">slice-create</Badge> command:
 
    ```
-   reveal-sdk slice-create <target_development_directory>
+   sudo env PATH=$PATH reveal-sdk slice-create <target_development_directory>
    ```
    This will perform the following actions:
 
@@ -766,7 +781,7 @@ git config --global url."https://".insteadOf git://
    <Badge color="blue-destructive">slice-watch</Badge> command in a separate shell session:
 
    ```
-   reveal-sdk slice-watch <target_development_directory>/<slice_name>
+   sudo env PATH=$PATH reveal-sdk slice-watch <target_development_directory>/<slice_name>
    ```
    This will perform the following actions:
 
@@ -774,13 +789,16 @@ git config --global url."https://".insteadOf git://
      *slice type*
    * Restart *Reveal* to activate the new *slice type*
    * Start watching for changes to the specified *slice type* in the target
-     development directory and rebuild/restart when necessary
+     development directory and rebuild when necessary; changes to a *Python*
+     file also restart *Reveal*
 
 
    <Info>
    This is a continuous process so it should be run in a separate
-   shell. The command takes some time to run, as it installs *node* modules
-   and bundles all the *JavaScript* code.
+   shell; stop it with <span className="kbd">Ctrl-C</span>.  The command takes some time to run,
+   as it installs *node* modules and bundles all the *JavaScript* code.
+   Since it restarts *Reveal*, use a test environment if others rely on that
+   *Reveal* instance.
    </Info>
 
 4. Develop the custom *slice type* by modifying its files in the target
@@ -796,17 +814,6 @@ git config --global url."https://".insteadOf git://
    </Info>
 
 
-   <Note>
-   When installing and using custom *npm* packages in custom
-   *slice types*, the import path must reference the *slice type* project’s
-   <Badge color="gray">node_modules</Badge> directory directly:
-   </Note>
-
-   ```bash
-   import $ from './node_modules/jquery';
-   ```
-
-
 ## Deployment Workflow
 
 
@@ -817,7 +824,7 @@ git config --global url."https://".insteadOf git://
    *slice type* into a tarball.
 
    ```bash
-   reveal-slice-extract <slice_name> [<slice_tarball.tgz>]
+   sudo env PATH=$PATH reveal-slice-extract <slice_name> [<slice_tarball.tgz>]
    ```
 
 
@@ -839,36 +846,116 @@ git config --global url."https://".insteadOf git://
    *Reveal* installation source <Badge color="gray">slices</Badge> folder and re-run the production
    build.  This will also restart *Reveal* to activate the new *slice type*.
 
-   If *Kinetica* is installed in a non-standard location, set the
-   `KINETICA_INSTALLED_PATH` to the top-level *Kinetica* directory
-   before running either <Badge color="blue-destructive">reveal-slice-install</Badge> or
-   <Badge color="blue-destructive">reveal-slice-extract</Badge>.
-
 
    <Warning>
-   Currently *Kinetica* upgrades will overwrite your *slices*. Make
-   sure you save and archive all your custom *slice type* export tar files as
-   you MUST reapply them after each upgrade.
+   *Kinetica* upgrades remove custom *slice types*; see
+   [Upgrades](/content/bi/reveal/sdk#reveal-sdk-upgrade) to back them up and restore
+   them.
    </Warning>
 
    To deploy the *slice type* package, run:
 
    ```bash
-   reveal-slice-install <slice_package_tarball>
+   sudo env PATH=$PATH reveal-slice-install <slice_package_tarball>
    ```
 
 
    <Note>
    This process may take several minutes, due to *node* modules
    being installed and *webpack* needing to bundle all the *JavaScript*
-   files.
+   files.  *Reveal* is unavailable while it restarts at the end, so install
+   at a quiet time.
    </Note>
+
+
+   <Info>
+   The installer will not overwrite a *slice type* that is already
+   installed.  To update one, first [remove](/content/bi/reveal/sdk#reveal-sdk-remove)
+   it, then install the new package.
+   </Info>
+
+<a id="reveal-sdk-remove"></a>
+
+
+## Removing a Slice Type
+
+
+Use the <Badge color="blue-destructive">slice-remove</Badge> command to remove a custom *slice type*
+from *Reveal*.  After a confirmation prompt, it deletes the *slice type*, then
+rebuilds and restarts *Reveal*.
+
+```bash
+sudo env PATH=$PATH reveal-sdk slice-remove <slice_name>
+```
+
+
+<Warning>
+Saved *slices* that use a removed *slice type* stop working.
+Delete them, or change their visualization type, before removing the
+*slice type*.
+</Warning>
+
+The copy of the *slice type* in the development directory is not affected, so
+it can be installed again later.
+
+
+## Command Reference
+
+
+Run each command after adding *Reveal's* *Node* to the path, prefixed with
+`sudo env PATH=$PATH`.  Each command lists its options with `--help`.  The
+commands that restart *Reveal* make it unavailable for a short time.
+
+| Command | Description | Restarts *Reveal* |
+| --- | --- | --- |
+| `reveal-sdk slice-create <directory>` | Creates a new *slice type* from the SDK template in the given directory | No |
+| `reveal-sdk slice-watch <directory>/<slice_name>` | Copies the *slice type* into *Reveal* and rebuilds it whenever its files change | Yes, at start and when a *Python* file changes |
+| `reveal-sdk slice-remove <slice_name>` | Removes an installed *slice type* and rebuilds *Reveal* | Yes |
+| `reveal-slice-extract <slice_name> [<tarball>]` | Packages an installed *slice type*; default file: `<slice_name>.tar.gz` | No |
+| `reveal-slice-install <tarball>` | Installs a packaged *slice type* and rebuilds *Reveal* | Yes |
+| `reveal-backup [--custom-only] [<tarball>]` | Backs up *slice types*; default file: `slices.tar.gz` | No |
+| `reveal-restore <tarball>` | Restores *slice types* from a backup and rebuilds *Reveal* | Yes |
+| `reveal-theme create [<file>]` | Writes the theme's color settings to a *Less* file; default file: `override.less` | No |
+| `reveal-theme install [--style <file>] [--brand <png>]` | Installs a style file, a logo image, or both, and rebuilds the stylesheets | No |
+| `reveal-theme backup [<tarball>]` | Backs up the theme; default file: `theme.tar.gz` | No |
+| `reveal-theme restore <tarball>` | Restores the theme from a backup and rebuilds the stylesheets | No |
+
+
+## Troubleshooting
+
+
+* `reveal-sdk: command not found` - The shell is not using *Reveal's* *Node*,
+  or the SDK is not installed.  Add <Badge color="gray">/opt/gpudb/connectors/reveal/bin</Badge>
+  to the path in each new shell, and install the SDK if needed; see
+  [Reveal Setup/Installation](/content/bi/reveal/sdk#reveal-sdk-setup).
+
+* `Error: Cannot find module 'argparse'` - The SDK's own *npm* packages are
+  missing.  Install them, then reinstall the SDK:
+
+  ```bash
+  cd /opt/gpudb/connectors/reveal/sdk
+  sudo env PATH=$PATH npm install
+  sudo env PATH=$PATH npm install -g /opt/gpudb/connectors/reveal/sdk
+  ```
+
+* *Slice* changes do not appear - Make sure the <Badge color="blue-destructive">slice-watch</Badge>
+  process is still running and has finished rebuilding, then do a hard reload in
+  the browser.  After a change to a *Python* file, wait for *Reveal* to finish
+  restarting.
 
 
 ## White Labeling
 
 
-It is possible to white label *Reveal* by customizing the logo and stylesheets.
+It is possible to white label *Reveal* by customizing the logo and stylesheets,
+either in *Reveal's* **App Theme** editor, as described below, or
+from the command line with the <Badge color="blue-destructive">reveal-theme</Badge> script.
+
+
+<Info>
+The **App Theme** editor is only available to users
+with the `Admin` role.
+</Info>
 
 
 ### Brand Logo
@@ -882,54 +969,62 @@ It is possible to white label *Reveal* by customizing the logo and stylesheets.
    will begin.  The default image is `133` x `25`, which can be used as a
    guide when creating a custom logo.
 
-2. Navigate to *Reveal's* **Theme Editor** page:
+2. Navigate to *Reveal's* **App Theme** editor:
 
    1. Log into *Reveal*
    2. Click **Tools**
-   3. Click **Theme**
-
-
-   ![../images/reveal_theme_editor_menu.png](/content/bi/reveal/images/reveal_theme_editor_menu.png)
+   3. Click **App Theme**
 
 3. Install logo image.
 
-   Either drag and drop the new logo PNG file into the drop area OR click on the
-   drop area to select a file manually.
-
-
-   ![../images/reveal_theme_editor_brand_logo.png](/content/bi/reveal/images/reveal_theme_editor_brand_logo.png)
+   Under the **Brand Logo** section, either drag and drop the new
+   logo PNG file into the drop area OR click on the drop area to select a file
+   manually.
 
    The new logo will appear and be active as soon as it is uploaded.
-
-
-   ![../images/reveal_theme_editor_brand_logo_update.png](/content/bi/reveal/images/reveal_theme_editor_brand_logo_update.png)
 
 
 ### Brand Style
 
 
-1. Navigate to *Reveal's* **Theme Editor** page:
+1. Navigate to *Reveal's* **App Theme** editor:
 
    1. Log into *Reveal*
    2. Click **Tools**
-   3. Click **Theme**
-
-
-   ![../images/reveal_theme_editor_menu.png](/content/bi/reveal/images/reveal_theme_editor_menu.png)
+   3. Click **App Theme**
 
 2. Modify brand colors:
 
    1. Under the **Brand Style** section, select the desired colors
-
-
-      ![../images/reveal_theme_editor_brand_style.png](/content/bi/reveal/images/reveal_theme_editor_brand_style.png)
 
    2. Click the **Update Style** button.
 
       The changes will be active immediately.
 
 
-      ![../images/reveal_theme_editor_brand_style_update.png](/content/bi/reveal/images/reveal_theme_editor_brand_style_update.png)
+### Command-Line Theming
+
+
+To theme *Reveal* from the command line, first write a *Less* file of the
+current theme's color settings to edit, e.g., `@primary-color`.  If no file
+name is given, <Badge color="gray">override.less</Badge> is
+written to the current directory.
+
+```bash
+sudo env PATH=$PATH reveal-theme create <style_file.less>
+```
+
+Then, install the edited style file, a logo image, or both:
+
+```bash
+sudo env PATH=$PATH reveal-theme install --style <style_file.less> --brand <logo_image.png>
+```
+
+
+<Info>
+This rebuilds *Reveal's* stylesheets, which can take several
+minutes.  Reload *Reveal* in the browser afterwards to see the new theme.
+</Info>
 
 
 <a id="login-screen-title-subtitle"></a>
@@ -955,7 +1050,7 @@ Create a compressed archive of your current theme, which includes both the color
 scheme and brand logo.
 
 ```bash
-reveal-theme backup <backup_tarball_file>
+sudo env PATH=$PATH reveal-theme backup <backup_tarball_file>
 ```
 
 
@@ -971,7 +1066,7 @@ in <Badge color="gray">&lt;backup_tarball_file&gt;</Badge>.
 Restore the theme from the backup compressed archive.
 
 ```bash
-reveal-theme restore <backup_tarball_file>
+sudo env PATH=$PATH reveal-theme restore <backup_tarball_file>
 ```
 
 
@@ -999,15 +1094,16 @@ environment, please follow the steps outlined in
 [Reveal Setup/Installation](/content/bi/reveal/sdk#reveal-sdk-setup).
 </Info>
 
-Before upgrading, use the <Badge color="blue-destructive">reveal-backup</Badge> script from the SDK to backup
-custom *slice types*.  If *Reveal* has been white-labeled, it will need to be
-backed using the <Badge color="blue-destructive">reveal-theme</Badge> script.  The following commands will
-backup both the *slice types* as well as any white-labeling artifacts.
+Before upgrading, use the <Badge color="blue-destructive">reveal-backup</Badge> script from the SDK to back up
+custom *slice types*; the `--custom-only` option leaves out the *slice types*
+that come with *Reveal*.  If *Reveal* has been white-labeled, it will need to be
+backed up using the <Badge color="blue-destructive">reveal-theme</Badge> script.  The following commands will
+back up both the custom *slice types* as well as any white-labeling artifacts.
 
 ```bash
-reveal-backup <backup_tarball_file>
+sudo env PATH=$PATH reveal-backup --custom-only <backup_tarball_file>
 
-reveal-theme backup <theme_backup_tarball_file>
+sudo env PATH=$PATH reveal-theme backup <theme_backup_tarball_file>
 ```
 
 
@@ -1018,16 +1114,24 @@ given in <Badge color="gray">&lt;backup_tarball_file&gt;</Badge> &
 for each file to prevent one from overwriting the other.
 </Warning>
 
-Next, upgrade *Kinetica*.  After the upgrade, use the <Badge color="blue-destructive">reveal-restore</Badge>
-script from the SDK to restore custom *slice types* to the new *Reveal*
-instance.  If there are white-labeling backups, those can be restored as well
-with the <Badge color="blue-destructive">reveal-theme</Badge> script.
+Next, upgrade *Kinetica*.  The upgrade replaces the *Reveal SDK* as well, so
+reinstall it as described in [Reveal Setup/Installation](/content/bi/reveal/sdk#reveal-sdk-setup).
+Then, use the <Badge color="blue-destructive">reveal-restore</Badge> script from the SDK to restore
+custom *slice types* to the new *Reveal* instance.  If there are white-labeling
+backups, those can be restored as well with the <Badge color="blue-destructive">reveal-theme</Badge>
+script.
 
 ```bash
-reveal-restore <backup_tarball_file>
+sudo env PATH=$PATH reveal-restore <backup_tarball_file>
 
-reveal-theme restore <theme_backup_tarball_file>
+sudo env PATH=$PATH reveal-theme restore <theme_backup_tarball_file>
 ```
+
+
+<Info>
+<Badge color="blue-destructive">reveal-restore</Badge> leaves any *slice type* that is
+already installed as it is.  It rebuilds and restarts *Reveal* afterwards.
+</Info>
 
 Login to *Reveal* application and verify your custom *slice types* and any
 custom white-labeling.
@@ -1041,20 +1145,20 @@ custom white-labeling.
 
 While working on customizing *Reveal* in a local development environment, it is
 possible to point *Reveal* to other *Kinetica* database instances for testing.
-The following configuration files need to be updated:
+Update these settings in the *Reveal* configuration file,
+<Badge color="gray">/opt/gpudb/connectors/reveal/etc/config.py</Badge>, then restart *Reveal*:
 
-* <Badge color="gray">/opt/gpudb/connectors/reveal/etc/config.py</Badge>
+```python
+# Kinetica API endpoint, used by the Reveal API & WMS proxies
+GPUDB_PROXY_HOST = '127.0.0.1'
+GPUDB_PROXY_PORT = '9191'
+# Keep Reveal from resetting the proxy port from the local Kinetica at startup
+GPUDB_PROXY_AUTO_UPDATE = False
 
-  ```bash
-  GPUDB_PROXY_HOST = '127.0.0.1'
-  GPUDB_PROXY_PORT = '9191'
-  ```
-
-* <Badge color="gray">/opt/gpudb/connectors/odbcserver/bin/gpudbodbc.ini</Badge>
-
-  ```bash
-  URL=http://127.0.0.1:9191/
-  ```
+# Kinetica PostgreSQL Wire Protocol endpoint, used for SQL queries
+GPUDB_POSTGRES_HOST = '127.0.0.1'
+GPUDB_POSTGRES_PORT = '5432'
+```
 
 
 <a id="pub-sub-data-communication"></a>

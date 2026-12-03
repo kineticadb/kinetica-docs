@@ -75,3 +75,72 @@ psql -h <db.host> -U <username>
 ```sql title="Inspect"
 [('1', 'Cord', '812'), ('2', 'Bugatti', 'La Voiture Noire')]
 ```
+
+
+<a id="pwp-schema"></a>
+
+
+## Current Schema
+
+
+Each *PostgreSQL Wire Protocol* connection has a current schema, which is used
+for any table or other object name not qualified with a schema.  It starts as
+the user's [default schema](/content/concepts/schemas#schema-default), unless the connection
+requests another one.
+
+
+### Setting the Schema When Connecting
+
+
+Request a starting schema in the connection settings:
+
+```sql title="JDBC"
+jdbc:postgresql://localhost:5432/postgres?currentSchema=example
+```
+
+```sql title="PSQL"
+PGOPTIONS="-c search_path=example" psql -h <db.host> -U <username>
+```
+
+```sql title="Psycopg"
+>>> conn = psycopg2.connect(host="<db.host>", user="<username>", password="<password>", options="-c search_path=example")
+```
+
+
+### Changing the Schema During a Session
+
+
+Change the current schema with either of these commands:
+
+```sql title="SET search_path Syntax"
+SET [SESSION | LOCAL] search_path { TO | = } { <schema list> | DEFAULT }
+```
+
+```sql title="SET SCHEMA Syntax"
+SET [SESSION | LOCAL] SCHEMA '<schema name>'
+```
+
+To show the current schema, or to return to the schema the connection started
+with:
+
+```sql title="SHOW & RESET search_path Syntax"
+SHOW search_path
+
+RESET search_path
+```
+
+*Kinetica* keeps a single current schema for each connection, so these differ
+from *PostgreSQL* in a few ways:
+
+* Of the schemas listed in `search_path`, the first one that is not `$user`
+  or a `pg_` schema becomes the current schema; the others are ignored.
+* `public` refers to the `ki_home` schema.
+* `SET LOCAL` changes the schema for the rest of the session, not only the
+  current transaction.
+* A `search_path` that lists only `$user` and `pg_` schemas leaves the
+  current schema unchanged.
+* The schema is not checked when it is set; if it does not exist, names that are
+  not qualified with a schema will not be found until a valid one is set.
+* `SHOW search_path` returns only the current schema.
+* `SET search_path TO DEFAULT`, `RESET search_path`, `RESET ALL`, and
+  `DISCARD ALL` all return to the schema the connection started with.

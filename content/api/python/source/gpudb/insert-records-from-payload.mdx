@@ -4,7 +4,7 @@ title: "insert_records_from_payload"
 
 <div className="kinetica-pydoc">
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdb.insert_records_from_payload"> <span className="sig-name descname"><span className="pre">insert\_records\_from\_payload</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">table\_name</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">data\_text</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">data\_bytes</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">modify\_columns</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">create\_table\_options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb.py#L34787"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdb.insert_records_from_payload"> <span className="sig-name descname"><span className="pre">insert\_records\_from\_payload</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">table\_name</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">data\_text</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">data\_bytes</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">modify\_columns</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">create\_table\_options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb.py#L37026"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>Reads from the given text-based or binary payload and inserts the data into a new or existing table. The table will be created if it doesn’t already exist.</p>
 <p>Returns once all records are processed.</p>
@@ -194,19 +194,22 @@ title: "insert_records_from_payload"
 <p>If the source data has no column names (no header row and no <span className="em">name\_columns\_from\_file</span>) and this option is given as numbers, the remaining source columns are matched to target columns by position; the source column count must then equal the target table’s column count plus the number of columns skipped.</p>
 </li>
 <li>
-<p><strong>compression\_type</strong> – Payload compression type. Allowed values are:</p>
+<p><strong>compression\_type</strong> – Payload compression type. Unless it is none, a payload compressed as gzip, bzip2, zstd or lz4 is recognized by its format and decompressed; other payloads are read as is. A compressed payload that is corrupt or truncated fails the load. Only delimited\_text and json payloads are decompressed; other file types accept only auto and none, and are read as is. Allowed values are:</p>
 <ul className="simple">
 <li>
-<p><strong>none</strong> – Uncompressed.</p>
+<p><strong>none</strong> – Uncompressed: the payload is read as is.</p>
 </li>
 <li>
-<p><strong>auto</strong> – Default. Auto detect compression type.</p>
+<p><strong>auto</strong> – Default. Decompress the payload if it is compressed.</p>
 </li>
 <li>
-<p><strong>gzip</strong> – gzip file compression.</p>
+<p><strong>gzip</strong> – Same as auto. Named for gzip, but any supported format is decompressed.</p>
 </li>
 <li>
-<p><strong>bzip2</strong> – bzip2 file compression.</p>
+<p><strong>bzip2</strong> – Same as auto. Named for bzip2, but any supported format is decompressed.</p>
+</li>
+<li>
+<p><strong>zstd</strong> – Same as auto. Named for zstd, but any supported format is decompressed.</p>
 </li>
 </ul>
 <p>The default value is ‘auto’.</p>
@@ -466,7 +469,7 @@ title: "insert_records_from_payload"
 <p><strong>text\_search\_min\_column\_length</strong> – Set minimum column size. Used only when ‘text\_search\_columns’ has a value.</p>
 </li>
 <li>
-<p><strong>transformations</strong> – Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position ($1 for the first input column, $2 for the second, etc.). The default value is ‘’.</p>
+<p><strong>transformations</strong> – Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position (\$1 for the first input column, \$2 for the second, etc.). The default value is ‘’.</p>
 </li>
 <li>
 <p><strong>trim\_space</strong> – If set to <span className="em">true</span>, remove leading or trailing space from fields. Allowed values are:</p>

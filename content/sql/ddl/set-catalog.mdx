@@ -1,0 +1,71 @@
+---
+title: SET CATALOG
+---
+
+<a id="sql-set-catalog"></a>
+
+
+Sets the session's default *catalog*, in which table names that are not
+qualified with a *catalog* then resolve.
+
+
+<Info>
+This command is only available through
+[KiSQL](/content/tools/kisql) or database clients configured with
+the [Kinetica JDBC driver](/content/connectors/sql_guide#jdbc).
+</Info>
+
+```sql title="SET CATALOG Syntax"
+SET CATALOG [=] <catalog name>
+```
+
+Setting the *catalog* to `KINETICA` restores the database itself as the
+default.
+
+While an external *catalog* is the default:
+
+* A table name with no schema resolves in the *catalog's* `SCHEMA`
+  option--see [Catalog Options](/content/sql/ddl/create-catalog#sql-catalog-opts).
+* A table name of the form `<schema>.<table>` resolves in the *catalog*.
+* Common table expressions and the `ki_catalog`, `information_schema`,
+  `pg_catalog` & `sys_*` schemas still resolve in the database.
+* Only `SELECT`, `SHOW` & `DESCRIBE` statements are accepted; other
+  statements are rejected until the default is set back to `KINETICA`.
+
+
+## Examples
+
+
+To make a JDBC *catalog* the session's default:
+
+{/* Source: /examples/sql/datalake/query.kisql (lines 95) */}
+```sql SET CATALOG Example
+SET CATALOG jdbc_cat
+```
+
+A table name with no schema then resolves in the *catalog's* `SCHEMA`:
+
+{/* Source: /examples/sql/datalake/query.kisql (lines 98-99) */}
+```sql Query Default Catalog Example
+SELECT COUNT(*) AS order_count
+FROM orders
+```
+
+A *DDL* statement is rejected while an external *catalog* is the default:
+
+{/* Source: /examples/sql/datalake/ddl.kisql (lines 84) */}
+```sql Rejected DDL Example
+CREATE TABLE example.fed_rejected (id INT)
+```
+
+{/* Source: /examples/sql/datalake/ddl.out (lines 121) */}
+``` Rejected DDL Output
+[GPUdb]executeSql: SqlEngine: DDL is not supported while the default catalog is the external catalog 'jdbc_cat'; SET CATALOG KINETICA first (<REF>)
+```
+
+To restore the database itself as the default:
+
+{/* Source: /examples/sql/datalake/query.kisql (lines 109) */}
+```sql Restore Default Catalog Example
+SET CATALOG KINETICA
+```

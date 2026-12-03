@@ -1,0 +1,87 @@
+---
+title: SHOW SCHEMAS IN CATALOG
+---
+
+<a id="sql-show-schemas-in-catalog"></a>
+
+
+Lists the schemas within an existing
+[catalog](/content/sql/ddl/create-catalog#sql-create-catalog), as its external source reports
+them.
+
+```sql title="SHOW SCHEMAS IN CATALOG Syntax"
+SHOW SCHEMAS <IN | FROM> <catalog name>[.<database name>]
+```
+
+
+<Info>
+This statement queries the external source directly, and will fail
+if it is unreachable.  It requires `READ` access on the *catalog* and
+`CONNECT` access on its *data source*; see
+[GRANT Catalog Permission](/content/sql/security/grant-catalog-permission#sql-security-priv-mgmt-catalog-grant).
+</Info>
+
+
+## Parameters
+
+
+<AccordionGroup>
+
+<Accordion title="IN / FROM" id="in-/-from" defaultOpen>
+
+Interchangeable keywords preceding the *catalog* name.
+
+</Accordion>
+
+<Accordion title="&lt;catalog name&gt;" id="<catalog-name>" defaultOpen>
+
+Name of the existing *catalog* whose schemas will be listed.
+
+</Accordion>
+
+<Accordion title="&lt;database name&gt;" id="<database-name>" defaultOpen>
+
+Database within the *catalog* whose schemas will be listed.  If omitted,
+the schemas of every database are listed, or of the one database a
+*catalog* with a `DATABASE` option is bound to.
+
+</Accordion>
+
+</AccordionGroup>
+
+The schemas listed depend on the type of *catalog*:
+
+* A JDBC *catalog* over a source with no schemas, such as *MySQL*, lists its
+  databases with no schema.
+* An *Apache Iceberg* *catalog* has namespaces instead of databases, and lists
+  them at every level (e.g., `sales` & `sales.eu`) with no database.
+
+
+## Response
+
+
+A two-column result set of `DATABASE_NAME` & `SCHEMA_NAME`.
+
+
+## Examples
+
+
+To list the schemas within a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 241) */}
+```sql SHOW SCHEMAS IN CATALOG Example
+SHOW SCHEMAS IN jdbc_cat
+```
+
+{/* Source: /examples/sql/datalake/datalake.out (lines 304-312) */}
+``` SHOW SCHEMAS IN CATALOG Output
++-----------------+----------------------+
+| DATABASE_NAME   | SCHEMA_NAME          |
++-----------------+----------------------+
+| KINETICA        | SYSTEM               |
+| KINETICA        | example_fed          |
+| KINETICA        | information_schema   |
+| KINETICA        | ki_catalog           |
+| KINETICA        | pg_catalog           |
++-----------------+----------------------+
+```

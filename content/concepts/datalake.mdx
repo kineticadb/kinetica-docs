@@ -11,18 +11,20 @@ data files directly.  This allows *Kinetica* to honor each table's current
 state, schema, and partition layout as the data lake evolves, without the table
 having to be redefined in the database.
 
-Data lake access is **read-only**.  A data lake table is queried through a
-[logical external table](/content/concepts/external_tables); it cannot be written
-to, created, or dropped from *Kinetica*.
+Data lake access is **read-only**.  A data lake table is queried either
+directly by name, through its *catalog*--see
+[Querying Through a Catalog](/content/concepts/datalake#datalake-federated-query)--or
+through a [logical external table](/content/concepts/external_tables); it cannot be
+written to, created, or dropped from *Kinetica*.
 
-Querying a data lake table takes three objects:
+Querying a data lake table uses these objects:
 
 1. A [credential](/content/concepts/credentials) - holds the authentication details
    for the *catalog* &, where applicable, the object store
 2. A [catalog](/content/concepts/datalake#datalake-catalog) - holds the location of, and
    connection information for, the data lake catalog
-3. A [logical external table](/content/concepts/datalake#datalake-external-table) - maps one
-   data lake table into *Kinetica* for querying
+3. A [logical external table](/content/concepts/datalake#datalake-external-table)
+   (optional) - maps one data lake table into *Kinetica* for querying
 
 This page covers the behavior common to every supported table format.  See the
 format-specific pages for *catalog* configuration, catalog path rules, and
@@ -43,7 +45,10 @@ supported features.
 
 <Info>
 Apache Hudi is not supported.  For Apache Iceberg, Hive Metastore, JDBC, and
-filesystem/Hadoop catalogs are not supported.
+filesystem/Hadoop catalog implementations are not supported.  This is
+separate from a *JDBC catalog*, which queries the tables of a database
+through a JDBC *data source*; see
+[CREATE CATALOG (JDBC)](/content/sql/ddl/create-catalog#sql-create-catalog-jdbc).
 </Info>
 
 <a id="datalake-catalog"></a>
@@ -58,15 +63,33 @@ catalog that is external to the database.  Each *catalog* is created with a
 identifying the catalog implementation; only the combinations listed in
 [Supported Formats](/content/concepts/datalake#datalake-formats) are accepted.
 
-*Catalogs* are created via the [/create/catalog](/content/api/rest/create_catalog_rest) native API
-call.  The credential shape and options each catalog type requires differ
-considerably by format:
+*Catalogs* are created via the [CREATE CATALOG](/content/sql/ddl/create-catalog#sql-create-catalog)
+SQL command or the [/create/catalog](/content/api/rest/create_catalog_rest) native API call.  The
+credential shape and options each catalog type requires differ considerably by
+format:
 
 * [Apache Iceberg catalogs](/content/concepts/iceberg#iceberg-catalog)
 * [Delta Lake catalogs](/content/concepts/delta#delta-catalog)
 
 The `skip_validation` option, which bypasses validation of the connection to
 the remote source, is common to all catalog types and defaults to `false`.
+
+
+<a id="datalake-federated-query"></a>
+
+
+## Querying Through a Catalog
+
+
+A data lake table can be queried directly by name, through its *catalog*,
+without creating an *external table* over it:
+
+* *Apache Iceberg* - `<catalog>.<namespace>[.<namespace>...].<table>`
+* *Delta Lake* - `<catalog>.<Unity Catalog catalog>.<schema>.<table>`
+
+See [Federated Queries](/content/sql/query/federated-queries#sql-federated-query) for details,
+including joining data lake tables with tables in *Kinetica*, copying them into
+*Kinetica*, and limitations.
 
 
 <a id="datalake-external-table"></a>
@@ -149,11 +172,14 @@ basis:
 * [read permission](/content/sql/security/grant-credential-permission#sql-security-priv-mgmt-cred-grant) on the
   *credentials* used by the *catalog* & its *data source*
 
-Creating or dropping a *catalog* requires catalog administration permission.
+Creating or dropping a *catalog* requires
+[administrative permission](/content/sql/security/grant-catalog-permission#sql-security-priv-mgmt-catalog-grant)
+on all *catalogs*.
 
 
 <Warning>
-A missing privilege is not reported as a permission error.  Without read
+For a data lake *external table*, a missing privilege is not reported as a
+permission error.  Without read
 permission on the *catalog*, the *catalog* is reported as not found.
 Without connect permission on the *data source*, the *catalog* is built with
 no object store connection details at all, which surfaces later as an

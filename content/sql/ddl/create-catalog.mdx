@@ -5,11 +5,20 @@ title: CREATE CATALOG
 <a id="sql-create-catalog"></a>
 
 
-Creates a new [data lake catalog](/content/concepts/datalake), which holds
-the location & connection information for an *Apache Iceberg* or *Delta Lake*
-catalog that is external to the database.
+Creates a new *catalog*, which holds the location & connection information for
+a catalog that is external to the database:  either a
+[data lake catalog](/content/concepts/datalake) for *Apache Iceberg* or
+*Delta Lake* tables, or a *JDBC catalog* over a
+[JDBC data source](/content/sql/ddl/create-data-source#sql-create-data-source-jdbc).  The tables in a
+*catalog* can be queried directly by name--see
+[Federated Queries](/content/sql/query/federated-queries#sql-federated-query)--and the tables in a data
+lake catalog can also be mapped into the database as
+[external tables](/content/sql/ddl/create-external-table#sql-create-ext-table).
 
-```sql title="CREATE CATALOG Syntax"
+<CodeGroup>
+
+{/* Source: syntax/catalogs.sql (lines 8-14) */}
+```sql Data Lake
 CREATE [OR REPLACE] [EXTERNAL] CATALOG <catalog name>
 [LOCATION = '<catalog uri>']
 TABLE FORMAT = '<table format>'
@@ -19,6 +28,16 @@ TYPE = '<catalog type>'
 [WITH OPTIONS (<option name> = '<option value>'[,...])]
 ```
 
+{/* Source: syntax/catalogs.sql (lines 19-22) */}
+```sql JDBC
+CREATE [OR REPLACE] [EXTERNAL] CATALOG <catalog name>
+TYPE = 'jdbc'
+DATASOURCE = [<schema name>.]<data source name>
+[WITH OPTIONS ([DATABASE = '<database name>'][,] [SCHEMA = '<schema name>'])]
+```
+
+</CodeGroup>
+
 The following `TABLE FORMAT` & `TYPE` combinations are supported:
 
 | Table Format | Catalog Type | Description |
@@ -26,11 +45,13 @@ The following `TABLE FORMAT` & `TYPE` combinations are supported:
 | `iceberg` | `rest` | *Apache Iceberg* REST catalog |
 | `iceberg` | `glue` | *AWS Glue* Data Catalog |
 | `delta` | `unity` | *Delta Lake* *Unity Catalog* |
+| *(none)* | `jdbc` | Database reached through a JDBC *data source* |
 
 
 <Note>
-A *catalog* must be given either a `DATASOURCE` or an
-`access_delegation` of `vended_credentials`.
+A data lake *catalog* must be given either a `DATASOURCE` or
+an `access_delegation` of `vended_credentials`.  A JDBC *catalog* must be
+given a JDBC `DATASOURCE`, from which it takes its location & credentials.
 </Note>
 
 
@@ -65,33 +86,39 @@ schema-qualified.
 
 URI of the external catalog.  Optional; its meaning depends on the catalog
 type--see [Format-Specific Syntax](/content/sql/ddl/create-catalog#sql-create-catalog-syntax).
+Not used by a JDBC *catalog*, which takes its location from its
+`DATASOURCE`.
 
 </Accordion>
 
 <Accordion title="TABLE FORMAT" id="table-format" defaultOpen>
 
-Required.  Table format the *catalog* serves.
+Table format the *catalog* serves; required for a data lake *catalog*.
+Not used by a JDBC *catalog*.
 
 </Accordion>
 
 <Accordion title="TYPE" id="type" defaultOpen>
 
-Required.  Catalog implementation.  Must pair with `TABLE FORMAT` as
-listed above.
+Required.  Catalog implementation.  For a data lake *catalog*, must pair
+with `TABLE FORMAT` as listed above; for a JDBC *catalog*, `jdbc`
+(case-insensitive).
 
 </Accordion>
 
 <Accordion title="CREDENTIAL" id="credential" defaultOpen>
 
 Name of the [credential](/content/sql/ddl/create-credential#sql-create-credential) used to
-authenticate to the external catalog.
+authenticate to the external catalog.  Not used by a JDBC *catalog*, which
+takes its credentials from its `DATASOURCE`.
 
 </Accordion>
 
 <Accordion title="DATASOURCE" id="datasource" defaultOpen>
 
 Name of the [data source](/content/sql/ddl/create-data-source#sql-create-data-source) supplying the
-object store connection for the data files.
+object store connection for the data files of a data lake *catalog*, or
+the JDBC connection of a JDBC *catalog*.
 
 </Accordion>
 
@@ -118,6 +145,28 @@ How *Kinetica* authenticates to the object store holding the data files.
 
 </Accordion>
 
+<Accordion title="DATABASE" id="database" defaultOpen>
+
+Database within the external catalog that this *catalog* is bound to;
+its tables can then be named without the database, as
+`<catalog>.<schema>.<table>`.  For a JDBC *catalog* over a source with
+no schemas, such as *MySQL*, the database takes the schema's place; for
+a source whose connection reaches only one database, such as
+*PostgreSQL*, it must be that database.  For a *Delta Lake* catalog, the
+*Unity Catalog* catalog to use.
+
+</Accordion>
+
+<Accordion title="SCHEMA" id="schema" defaultOpen>
+
+Schema (*Apache Iceberg* namespace) within the external catalog in which
+a bare table name resolves while this *catalog* is the session's
+default--see [SET CATALOG](/content/sql/ddl/set-catalog#sql-set-catalog).  Also the schema
+listed by [SHOW TABLES](/content/sql/ddl/show-tables-in-catalog#sql-show-tables-in-catalog) when it is
+given only the *catalog* name.
+
+</Accordion>
+
 <Accordion title="recreate" id="recreate" defaultOpen>
 
 Whether to replace an existing *catalog* of the same name.
@@ -136,6 +185,8 @@ The default value is `false`.
 Connection properties specific to a catalog type--such as `region` &
 `warehouse` for *AWS Glue*--are supplied this way; see
 [Format-Specific Syntax](/content/sql/ddl/create-catalog#sql-create-catalog-syntax).
+
+A JDBC *catalog* accepts only the `DATABASE` & `SCHEMA` options.
 
 <a id="sql-create-catalog-syntax"></a>
 
@@ -229,6 +280,58 @@ CREDENTIAL = unity_cred
 DATASOURCE = datalake_ds
 ```
 
+<a id="sql-create-catalog-jdbc"></a>
+
+
+### JDBC
+
+
+A JDBC *catalog* reaches a database through a
+[JDBC data source](/content/sql/ddl/create-data-source#sql-create-data-source-jdbc), from which it
+takes its location & credentials; it is given no `TABLE FORMAT`,
+`LOCATION`, or `CREDENTIAL`.  For example, given this *data source*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 197-200) */}
+```sql CREATE DATA SOURCE (JDBC Catalog) Example
+CREATE DATA SOURCE example.fed_ds
+LOCATION = 'jdbc:kinetica://localhost:9191/'
+USER = 'fed_user'
+PASSWORD = 'fed_user'
+```
+
+A JDBC *catalog* can be created over it, with a `SCHEMA` for resolving bare
+table names when the *catalog* is the session's
+[default catalog](/content/sql/ddl/set-catalog#sql-set-catalog):
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 207-213) */}
+```sql CREATE CATALOG (JDBC) Example
+CREATE CATALOG jdbc_cat
+TYPE = 'jdbc'
+DATASOURCE = example.fed_ds
+WITH OPTIONS
+(
+    SCHEMA = 'example_fed'
+)
+```
+
+Adding a `DATABASE` binds the *catalog* to one database of its source:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 219-226) */}
+```sql CREATE CATALOG (JDBC, Bound to a Database) Example
+CREATE OR REPLACE CATALOG jdbc_cat
+TYPE = 'jdbc'
+DATASOURCE = example.fed_ds
+WITH OPTIONS
+(
+    DATABASE = 'KINETICA',
+    SCHEMA = 'example_fed'
+)
+```
+
+Creating a JDBC *catalog* connects to its source once, to read how the source's
+JDBC driver names tables, and stores that with the *catalog*.  `KINETICA` &
+`ROOT` are reserved and cannot be used as the name of a JDBC *catalog*.
+
 
 ## Examples
 
@@ -257,3 +360,6 @@ WITH OPTIONS
     DATALAKE_CATALOG = 'iceberg_rest_cat'
 )
 ```
+
+To query the tables in a *catalog* directly, without creating
+*external tables*, see [Federated Queries](/content/sql/query/federated-queries#sql-federated-query).

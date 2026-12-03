@@ -43,7 +43,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle implementors-toggle">
 <div className="summary">
 <div id="impl-WorkerList" className="section impl">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L77-L274">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L77-L279">Source</a>
 <h3 className="code-header">impl <a className="struct" href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList">WorkerList</a></h3>
 </div>
 </div>
@@ -51,7 +51,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.empty" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L94-L99">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L93-L98">Source</a>
 <h4 className="code-header">pub fn <a href="#method.empty" className="fn">empty</a>() -&gt; Self</h4>
 </div>
 </div>
@@ -59,20 +59,20 @@ let head_node_only = WorkerList::empty();
 <p>Creates an empty <a href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList"><code>WorkerList</code></a>, which declines multi-head operations for the bulk inserter or record retriever it is given to.</p>
 <p>That object will route through the head node for its lifetime. The choice is authoritative: it is not undone when the worker list is rebuilt after a failover or a shard rebalance.</p>
 <p>This is the way to decline multi-head for a single object while keeping the connection’s fail-over. Disabling auto-discovery is not equivalent — it also stops the client discovering the other clusters in an HA ring, so it costs fail-over as well.</p>
-<p>Nothing inside this crate may use this constructor: it is a caller’s way of expressing an intent, and an internal use would silently pin its own list to head-node-only. Internal code wanting a list with no addresses builds one through <a href="/content/api/rust/worker_list/struct.WorkerList#method.with_urls" title="associated function gpudb_api::worker_list::WorkerList::with_urls"><code>WorkerList::with\_urls</code></a> instead.</p>
+<p>This constructor is for callers only: it expresses an intent, and a list the crate builds for itself with no addresses in it does not carry that intent, so a later rebuild can still populate it.</p>
 </div>
 </div>
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.from_cluster" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L125-L127">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L130-L132">Source</a>
 <h4 className="code-header">pub fn <a href="#method.from_cluster" className="fn">from\_cluster</a>(db: &amp;<a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/sync/struct.Arc.html" title="struct alloc::sync::Arc">Arc</a>&lt;<a className="struct" href="/content/api/rust/gpudb/struct.Kinetica" title="struct gpudb_api::gpudb::Kinetica">Kinetica</a>&gt;) -&gt; Self</h4>
 </div>
 </div>
 <div className="docblock">
-<p>Creates a <a href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList"><code>WorkerList</code></a> from the worker rank addresses the given connection has already discovered for the cluster it is currently on.</p>
-<p>This reads the connection’s addresses; it does not query the server or re-resolve them. They were filtered through the connection’s hostname regex when that cluster was discovered, so they already reflect it.</p>
-<p>If the connection has no worker addresses for the current cluster — multi-head is off at the server, or the cluster advertises none this client can use — the list is empty and the object using it operates through the head node.</p>
+<p>Creates a <a href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList"><code>WorkerList</code></a> from the worker rank addresses the given connection holds for the cluster it is currently on.</p>
+<p>This reads the connection’s addresses as they are at the call, and resolves none of its own. The connection filtered them through its hostname regex, and checks that each one answers in its capability check of the cluster. That check runs on the first demand for addresses after the connection arrives on a cluster, so a list built here before any such demand can name addresses nothing has reached yet, and the object it is given to uses it as given until a rebuild. A bulk inserter or record retriever built without a list waits for the check instead; pass no list to get a checked one.</p>
+<p>If the connection has no worker addresses for the current cluster — multi-head is off at the server, the cluster advertises none this client can use, or the ones advertised do not answer — the list is empty and the object using it operates through the head node.</p>
 <h5 id="arguments">Arguments</h5>
 <ul>
 <li><code>db</code> - The Kinetica instance whose addresses to use</li>
@@ -82,7 +82,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.is_multi_head_enabled" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L158-L160">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L163-L165">Source</a>
 <h4 className="code-header">pub fn <a href="#method.is_multi_head_enabled" className="fn">is\_multi\_head\_enabled</a>(&amp;self) -&gt; <a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.bool.html">bool</a></h4>
 </div>
 </div>
@@ -95,7 +95,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.len" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L175-L177">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L180-L182">Source</a>
 <h4 className="code-header">pub fn <a href="#method.len" className="fn">len</a>(&amp;self) -&gt; <a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.usize.html">usize</a></h4>
 </div>
 </div>
@@ -106,7 +106,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.is_empty" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L180-L182">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L185-L187">Source</a>
 <h4 className="code-header">pub fn <a href="#method.is_empty" className="fn">is\_empty</a>(&amp;self) -&gt; <a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.bool.html">bool</a></h4>
 </div>
 </div>
@@ -117,7 +117,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.get" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L194-L196">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L199-L201">Source</a>
 <h4 className="code-header">pub fn <a href="#method.get" className="fn">get</a>(&amp;self, index: <a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.usize.html">usize</a>) -&gt; <a className="enum" href="https://doc.rust-lang.org/1.98.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;&amp;<a className="struct" href="https://docs.rs/url/2.5.7/url/struct.Url.html" title="struct url::Url">Url</a>&gt;</h4>
 </div>
 </div>
@@ -134,7 +134,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.urls" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L201-L203">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L206-L208">Source</a>
 <h4 className="code-header">pub fn <a href="#method.urls" className="fn">urls</a>(&amp;self) -&gt; &amp;<a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a className="enum" href="https://doc.rust-lang.org/1.98.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a className="struct" href="https://docs.rs/url/2.5.7/url/struct.Url.html" title="struct url::Url">Url</a>&gt;&gt;</h4>
 </div>
 </div>
@@ -146,7 +146,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.iter" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L209-L211">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L214-L216">Source</a>
 <h4 className="code-header">pub fn <a href="#method.iter" className="fn">iter</a>(&amp;self) -&gt; impl <a className="trait" href="https://doc.rust-lang.org/1.98.1/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = &amp;<a className="enum" href="https://doc.rust-lang.org/1.98.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a className="struct" href="https://docs.rs/url/2.5.7/url/struct.Url.html" title="struct url::Url">Url</a>&gt;&gt;</h4>
 </div>
 </div>
@@ -158,7 +158,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.push" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L218-L220">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L223-L225">Source</a>
 <h4 className="code-header">pub fn <a href="#method.push" className="fn">push</a>(&amp;mut self, url: <a className="enum" href="https://doc.rust-lang.org/1.98.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a className="struct" href="https://docs.rs/url/2.5.7/url/struct.Url.html" title="struct url::Url">Url</a>&gt;)</h4>
 </div>
 </div>
@@ -173,7 +173,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.add" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L227-L229">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L232-L234">Source</a>
 <h4 className="code-header">pub fn <a href="#method.add" className="fn">add</a>(&amp;mut self, url: <a className="struct" href="https://docs.rs/url/2.5.7/url/struct.Url.html" title="struct url::Url">Url</a>)</h4>
 </div>
 </div>
@@ -188,7 +188,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.to_url_strings" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L248-L253">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L253-L258">Source</a>
 <h4 className="code-header">pub fn <a href="#method.to_url_strings" className="fn">to\_url\_strings</a>(&amp;self) -&gt; <a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/string/struct.String.html" title="struct alloc::string::String">String</a>&gt;</h4>
 </div>
 </div>
@@ -204,7 +204,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.into_url_strings" className="section method">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L268-L273">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L273-L278">Source</a>
 <h4 className="code-header">pub fn <a href="#method.into_url_strings" className="fn">into\_url\_strings</a>(self) -&gt; <a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a className="struct" href="https://doc.rust-lang.org/1.98.1/alloc/string/struct.String.html" title="struct alloc::string::String">String</a>&gt;</h4>
 </div>
 </div>
@@ -292,13 +292,13 @@ let head_node_only = WorkerList::empty();
 </div>
 </div>
 <div id="impl-Eq-for-WorkerList" className="section impl">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L287">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L292">Source</a>
 <h3 className="code-header">impl <a className="trait" href="https://doc.rust-lang.org/1.98.1/core/cmp/trait.Eq.html" title="trait core::cmp::Eq">Eq</a> for <a className="struct" href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList">WorkerList</a></h3>
 </div>
 <div className="details toggle implementors-toggle">
 <div className="summary">
 <div id="impl-PartialEq-for-WorkerList" className="section impl">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L276-L285">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L281-L290">Source</a>
 <h3 className="code-header">impl <a className="trait" href="https://doc.rust-lang.org/1.98.1/core/cmp/trait.PartialEq.html" title="trait core::cmp::PartialEq">PartialEq</a> for <a className="struct" href="/content/api/rust/worker_list/struct.WorkerList" title="struct gpudb_api::worker_list::WorkerList">WorkerList</a></h3>
 </div>
 </div>
@@ -306,7 +306,7 @@ let head_node_only = WorkerList::empty();
 <div className="details toggle method-toggle">
 <div className="summary">
 <div id="method.eq" className="section method trait-impl">
-<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L282-L284">Source</a>
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/worker_list.rs#L287-L289">Source</a>
 <h4 className="code-header">fn <a href="https://doc.rust-lang.org/1.98.1/core/cmp/trait.PartialEq.html#tymethod.eq" className="fn">eq</a>(&amp;self, other: &amp;Self) -&gt; <a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.bool.html">bool</a></h4>
 </div>
 </div>

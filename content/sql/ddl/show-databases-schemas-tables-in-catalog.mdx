@@ -1,0 +1,134 @@
+---
+title: SHOW DATABASES / SCHEMAS / TABLES IN CATALOG
+---
+
+<a id="sql-show-catalog-contents"></a>
+
+
+Lists the databases, schemas, or tables within an existing
+[catalog](/content/sql/ddl/create-catalog#sql-create-catalog), as its external source reports
+them.
+
+<CodeGroup>
+
+{/* Source: syntax/catalogs.sql (lines 27) */}
+```sql SHOW DATABASES
+SHOW DATABASES [<IN | FROM> <catalog name>]
+```
+
+{/* Source: syntax/catalogs.sql (lines 32) */}
+```sql SHOW SCHEMAS
+SHOW SCHEMAS <IN | FROM> <catalog name>[.<database name>]
+```
+
+{/* Source: syntax/catalogs.sql (lines 37) */}
+```sql SHOW TABLES
+SHOW TABLES <IN | FROM> <catalog name>[.[<database name>.]<schema name>]
+```
+
+</CodeGroup>
+
+
+<Info>
+These statements query the external source directly, and will fail
+if it is unreachable.  They require `READ` access on the *catalog* and
+`CONNECT` access on its *data source*; see
+[GRANT Catalog Permission](/content/sql/security/grant-catalog-permission#sql-security-priv-mgmt-catalog-grant).
+</Info>
+
+
+## Parameters
+
+
+<AccordionGroup>
+
+<Accordion title="IN / FROM" id="in-/-from" defaultOpen>
+
+Interchangeable keywords preceding the *catalog* name.
+
+</Accordion>
+
+<Accordion title="&lt;catalog name&gt;" id="<catalog-name>" defaultOpen>
+
+Name of the existing *catalog* whose contents will be listed.  If omitted
+from `SHOW DATABASES`, the session's
+[default catalog](/content/sql/ddl/set-catalog#sql-set-catalog) is listed.
+
+</Accordion>
+
+<Accordion title="&lt;database name&gt;" id="<database-name>" defaultOpen>
+
+Database within the *catalog* whose schemas or tables will be listed.
+
+</Accordion>
+
+<Accordion title="&lt;schema name&gt;" id="<schema-name>" defaultOpen>
+
+Schema within the *catalog* whose tables will be listed.  If omitted from
+`SHOW TABLES`, the *catalog's* `SCHEMA` option is used--see
+[Catalog Options](/content/sql/ddl/create-catalog#sql-catalog-opts).
+
+</Accordion>
+
+</AccordionGroup>
+
+The contents listed depend on the type of *catalog*:
+
+* A *catalog* with a `DATABASE` option lists only that database.
+* A JDBC *catalog* over a source with no schemas, such as *MySQL*, lists its
+  databases with no schema.
+* An *Apache Iceberg* *catalog* has namespaces instead of databases:
+  `SHOW DATABASES` is rejected, `SHOW SCHEMAS` lists the namespaces at every
+  level (e.g., `sales` & `sales.eu`), and `SHOW TABLES` lists the tables in
+  one namespace.
+* A *Delta Lake* *catalog* lists its *Unity Catalog* catalogs as databases.
+
+
+## Response
+
+
+| Statement | Output Columns |
+| --- | --- |
+| `SHOW DATABASES` | `DATABASE_NAME` |
+| `SHOW SCHEMAS` | `DATABASE_NAME`, `SCHEMA_NAME` |
+| `SHOW TABLES` | `DATABASE_NAME`, `SCHEMA_NAME`, `TABLE_NAME`, `TABLE_TYPE` |
+
+
+## Examples
+
+
+To list the databases within a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 238) */}
+```sql SHOW DATABASES IN Example
+SHOW DATABASES IN jdbc_cat
+```
+
+{/* Source: /examples/sql/datalake/datalake.out (lines 294-298) */}
+``` SHOW DATABASES IN Output
++-----------------+
+| DATABASE_NAME   |
++-----------------+
+| KINETICA        |
++-----------------+
+```
+
+To list the schemas within a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 241) */}
+```sql SHOW SCHEMAS IN Example
+SHOW SCHEMAS IN jdbc_cat
+```
+
+{/* Source: /examples/sql/datalake/datalake.out (lines 304-312) */}
+``` SHOW SCHEMAS IN Output
++-----------------+----------------------+
+| DATABASE_NAME   | SCHEMA_NAME          |
++-----------------+----------------------+
+| KINETICA        | SYSTEM               |
+| KINETICA        | example_fed          |
+| KINETICA        | information_schema   |
+| KINETICA        | ki_catalog           |
+| KINETICA        | pg_catalog           |
++-----------------+----------------------+
+```

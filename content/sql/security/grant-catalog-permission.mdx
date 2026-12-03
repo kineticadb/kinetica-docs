@@ -1,0 +1,66 @@
+---
+title: GRANT Catalog Permission
+---
+
+<a id="sql-security-priv-mgmt-catalog-grant"></a>
+
+
+[Catalog permissions](/content/security/sec_concepts#security-concepts-permissions-catalog),
+which allow access to & management of
+[catalogs](/content/sql/ddl/create-catalog#sql-create-catalog), can be granted directly to
+[users](/content/security/sec_concepts#security-concepts-users) or
+[roles](/content/security/sec_concepts#security-concepts-roles).
+
+```sql title="GRANT Catalog Permission Syntax"
+GRANT <READ | ADMIN> [PRIVILEGES]
+ON CATALOG <catalog name | *>
+TO <user name | role name> [WITH GRANT OPTION]
+```
+
+| Permission | Description |
+| --- | --- |
+| `ADMIN` | Administer the given *catalog* (includes `READ` access).  Granted on all *catalogs* (`*`), allows creating, replacing & dropping *catalogs*. |
+| `READ` | Query the tables in, list the contents of, and view the configuration of the given *catalog*.  Querying its tables also requires `CONNECT` access on its [data source](/content/sql/security/grant-data-source-permission#sql-security-priv-mgmt-ds-grant). |
+| `<catalog name>` | The name of the *catalog* to which access is being granted, or `*` for all *catalogs*, both now and in the future. |
+| `WITH GRANT OPTION` | Grant this permission with a [grant option](/content/security/sec_concepts#security-concepts-permissions-grant-option) to grant it to others. |
+
+
+## Examples
+
+
+To grant read access on the *catalog* named **jdbc_cat** to the **fed_reader**
+*user*, along with the access on the *catalog's* *data source* needed to query
+its tables:
+
+{/* Source: /examples/sql/datalake/security.kisql (lines 42) */}
+```sql GRANT Catalog Read Permission Example
+GRANT READ ON CATALOG jdbc_cat TO fed_reader
+```
+
+{/* Source: /examples/sql/datalake/security.kisql (lines 45) */}
+```sql GRANT Data Source Connect Permission Example
+GRANT CONNECT ON DATA SOURCE example.fed_ds TO fed_reader
+```
+
+To grant administrative access on the *catalog*, with the ability to grant it to
+others:
+
+{/* Source: /examples/sql/datalake/security.kisql (lines 52) */}
+```sql GRANT Catalog Administrative Permission Example
+GRANT ADMIN ON CATALOG jdbc_cat TO fed_reader WITH GRANT OPTION
+```
+
+To grant read access on all *catalogs* to the **fed_analyst** *role*:
+
+{/* Source: /examples/sql/datalake/security.kisql (lines 58) */}
+```sql GRANT All Catalogs Read Permission Example
+GRANT READ ON CATALOG * TO fed_analyst
+```
+
+To grant administrative access on all *catalogs*, which allows creating,
+replacing & dropping *catalogs*, to the **fed_analyst** *role*:
+
+{/* Source: /examples/sql/datalake/security.kisql (lines 65) */}
+```sql GRANT All Catalogs Administrative Permission Example
+GRANT ADMIN ON CATALOG * TO fed_analyst
+```

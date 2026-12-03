@@ -4,7 +4,7 @@ title: "create_table_external"
 
 <div className="kinetica-pydoc">
 <div className="dl py method">
-<div className="dt sig sig-object py" id="gpudb.GPUdb.create_table_external"> <span className="sig-name descname"><span className="pre">create\_table\_external</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">table\_name</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">filepaths</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">modify\_columns</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">create\_table\_options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb.py#L24487"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
+<div className="dt sig sig-object py" id="gpudb.GPUdb.create_table_external"> <span className="sig-name descname"><span className="pre">create\_table\_external</span></span><span className="sig-paren">(</span><span className="em sig-param"><span className="n"><span className="pre">table\_name</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">filepaths</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">None</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">modify\_columns</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">create\_table\_options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span>, <span className="em sig-param"><span className="n"><span className="pre">options</span></span><span className="o"><span className="pre">=</span></span><span className="default_value"><span className="pre">{"{"}{"}"}</span></span></span><span className="sig-paren">)</span><a href="https://github.com/kineticadb/kinetica-api-python/blob/master/gpudb/gpudb.py#L26667"><span className="viewcode-link"><span className="pre">\[source\]</span></span></a></div>
 <div className="dd">
 <p>Creates a new <a className="reference external" href="/content/concepts/external_tables/">external table</a>, which is a local database object whose source data is located externally to the database. The source data can be located either in <a className="reference external" href="/content/tools/kifs/">KiFS</a>; on the cluster, accessible to the database; or remotely, accessible via a pre-defined external <a className="reference external" href="/content/concepts/data_sources/">data source</a>.</p>
 <p>The external table can have its structure defined explicitly, via input parameter <span className="em">create\_table\_options</span>, which contains many of the options from <a className="reference internal" href="/content/api/python/source/gpudb/create-table#gpudb.GPUdb.create_table" title="gpudb.GPUdb.create_table"><code className="xref py py-meth docutils literal notranslate"><span className="pre">GPUdb.create\_table()</span></code></a>; or defined implicitly, inferred from the source data.</p>
@@ -193,19 +193,22 @@ title: "create_table_external"
 <p>If the external table has a column definition and the source data has no column names (no header row and no <span className="em">name\_columns\_from\_file</span>), the non-excluded source columns are matched to its columns by position rather than by name; the source column count must then equal the external table’s column count plus the number of columns skipped.</p>
 </li>
 <li>
-<p><strong>compression\_type</strong> – Source data compression type. Allowed values are:</p>
+<p><strong>compression\_type</strong> – Source data compression type: which files are checked for compression. A checked file compressed as gzip, bzip2, zstd or lz4 is recognized by its format and decompressed; other files are read as is, so a load can mix compressed and uncompressed files. Compressed data that is corrupt or truncated fails the load. Only delimited\_text and json files are decompressed; other file types accept only auto and none, and are read as is. Allowed values are:</p>
 <ul className="simple">
 <li>
-<p><strong>none</strong> – No compression.</p>
+<p><strong>none</strong> – No decompression: files are read as is.</p>
 </li>
 <li>
-<p><strong>auto</strong> – Auto detect compression type.</p>
+<p><strong>auto</strong> – Decompress files whose names end in .gz, .bz2, .zst or .lz4.</p>
 </li>
 <li>
-<p><strong>gzip</strong> – gzip file compression.</p>
+<p><strong>gzip</strong> – Check every file, whatever its name. Named for gzip, but any supported format is decompressed.</p>
 </li>
 <li>
-<p><strong>bzip2</strong> – bzip2 file compression.</p>
+<p><strong>bzip2</strong> – Check every file, whatever its name. Named for bzip2, but any supported format is decompressed.</p>
+</li>
+<li>
+<p><strong>zstd</strong> – Check every file, whatever its name. Named for zstd, but any supported format is decompressed.</p>
 </li>
 </ul>
 <p>The default value is ‘auto’.</p>
@@ -543,7 +546,7 @@ title: "create_table_external"
 <p><strong>text\_search\_min\_column\_length</strong> – Set the minimum column size for strings to apply the ‘text\_search’ property to. Used only when <span className="em">text\_search\_columns</span> has a value.</p>
 </li>
 <li>
-<p><strong>transformations</strong> – Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position ($1 for the first input column, $2 for the second, etc.). The default value is ‘’.</p>
+<p><strong>transformations</strong> – Comma-separated expressions, one per target table column. Each expression is evaluated per record. Empty entries (two consecutive commas) mean no transformation for that column – the value is resolved from the input record, table default, NULL, or an error. Expressions may reference input columns by name or by position (\$1 for the first input column, \$2 for the second, etc.). The default value is ‘’.</p>
 </li>
 <li>
 <p><strong>trim\_space</strong> – If set to <span className="em">true</span>, remove leading or trailing space from fields. Allowed values are:</p>

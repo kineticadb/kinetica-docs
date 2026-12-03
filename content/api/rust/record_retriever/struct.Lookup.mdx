@@ -1,0 +1,58 @@
+---
+title: "Lookup"
+description: "Lookup — Kinetica Rust API"
+---
+
+<div className="kinetica-rustdoc">
+<div className="main-heading">
+<div className="rustdoc-breadcrumbs"><a href="/content/api/rust/index">gpudb\_api</a>::<wbr /><a href="/content/api/rust/record_retriever/index">record\_retriever</a></div>
+<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/record_retriever.rs#L1580-L1596">Source</a> </span>
+</div>
+<pre className="rust item-decl"><code>pub struct Lookup&lt;'a, 'k, R = <a className="struct" href="/content/api/rust/generic_record/struct.GenericRecord" title="struct gpudb_api::generic_record::GenericRecord">GenericRecord</a>&gt; {"{"} <span className="comment">/\* private fields \*/</span> {"}"}</code></pre>
+<div className="details toggle top-doc">
+<div className="docblock">
+<p>The records one lookup matches, read from the server a page at a time in a single pass; made by <a href="/content/api/rust/record_retriever/struct.RecordRetriever#method.lookup" title="method gpudb_api::record_retriever::RecordRetriever::lookup"><code>RecordRetriever::lookup</code></a>.</p>
+<p>On a replicated table every page is taken from one worker rank, drawn at random with the first page: each rank holds the whole table in an order of its own, so a page from another rank could repeat or skip records. If the cluster or the shard mapping changes during the pass (the rank leaving the cluster, a fail-over, a new shard mapping), the lookup fails rather than go on from another rank. A lookup routed by key, or through the head node, reads each page as <a href="/content/api/rust/record_retriever/struct.RecordRetriever#method.get_by_key_with_offset" title="method gpudb_api::record_retriever::RecordRetriever::get_by_key_with_offset"><code>RecordRetriever::get\_by\_key\_with\_offset</code></a> does, recovering as it does.</p>
+<p><a href="/content/api/rust/record_retriever/struct.Lookup#method.size" title="method gpudb_api::record_retriever::Lookup::size"><code>size</code></a> is the number of records the lookup matches, known once its first page has been read; asking for it reads that page.</p>
+</div>
+</div>
+<h2 id="implementations" className="section-header">Implementations</h2>
+<div id="implementations-list">
+<div className="details toggle implementors-toggle">
+<div className="summary">
+<div id="impl-Lookup%3C'_,+'_,+R%3E" className="section impl">
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/record_retriever.rs#L1598-L1686">Source</a>
+<h3 className="code-header">impl&lt;R: <a className="trait" href="/content/api/rust/record_retriever/trait.RetrievedRecord" title="trait gpudb_api::record_retriever::RetrievedRecord">RetrievedRecord</a>&gt; <a className="struct" href="/content/api/rust/record_retriever/struct.Lookup" title="struct gpudb_api::record_retriever::Lookup">Lookup</a>&lt;'\_, '\_, R&gt;</h3>
+</div>
+</div>
+<div className="impl-items">
+<div className="details toggle method-toggle">
+<div className="summary">
+<div id="method.size" className="section method">
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/record_retriever.rs#L1605-L1610">Source</a>
+<h4 className="code-header">pub async fn <a href="#method.size" className="fn">size</a>(&amp;mut self) -&gt; <a className="enum" href="https://doc.rust-lang.org/1.98.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a className="primitive" href="https://doc.rust-lang.org/1.98.1/std/primitive.i64.html">i64</a>, <a className="enum" href="/content/api/rust/errors/enum.KineticaError" title="enum gpudb_api::errors::KineticaError">KineticaError</a>&gt;</h4>
+</div>
+</div>
+<div className="docblock">
+<p>How many records the lookup matches in all; reads the first page if none has been read.</p>
+<h5 id="errors">Errors</h5>
+<p>Fails if the page cannot be read.</p>
+</div>
+</div>
+<div className="details toggle method-toggle">
+<div className="summary">
+<div id="method.next" className="section method">
+<a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/record_retriever.rs#L1619-L1624">Source</a>
+<h4 className="code-header">pub async fn <a href="#method.next" className="fn">next</a>(&amp;mut self) -&gt; <a className="enum" href="https://doc.rust-lang.org/1.98.1/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;<a className="enum" href="https://doc.rust-lang.org/1.98.1/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;R&gt;, <a className="enum" href="/content/api/rust/errors/enum.KineticaError" title="enum gpudb_api::errors::KineticaError">KineticaError</a>&gt;</h4>
+</div>
+</div>
+<div className="docblock">
+<p>The next record, reading the next page once the last is used up, or <code>None</code> after the last record.</p>
+<h5 id="errors-1">Errors</h5>
+<p>Fails if a page cannot be read, or if the lookup is on a replicated table and the cluster or shard mapping changed during it.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>

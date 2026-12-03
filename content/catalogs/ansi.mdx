@@ -520,7 +520,7 @@ created.
 ### KI_CATALOG_VERSION
 
 
-`KI_CATALOG_VERSION` contains a single record with the database version.
+`KI_CATALOG_VERSION` contains a single record with the virtual catalog schema version.
 
 
 | Column Name | Column Type | Description |
@@ -931,6 +931,28 @@ A partition normally spans many chunks across ranks and TOMs.  Each chunk is
 listed once, however many tiers hold a copy of it, so the number of records in
 a table or partition is the sum of `TOTAL_ROWS` over its records.
 
+Because `TOTAL_ROWS` is a physical count, a partition's total can stay above
+its `COUNT(*)` after a `DELETE`, or after an `UPDATE` that moves records
+to another partition:
+
+* Deleted records remain in their chunk until it is compacted.  Compaction is
+  not automatic; to run it, call
+  [/admin/rebalance](/content/api/rest/admin_rebalance_rest) with the
+  `compact_only` option set to `true`.  Chunks with only a small share of
+  deleted records are not compacted.
+* A chunk left with no records is removed within a few minutes, except for the
+  most recently created chunk on each TOM, which stays listed with its previous
+  count until it is compacted.
+
+For the current number of records in each partition, group by the
+[KI_PARTITION()](/content/sql/query/record-distribution-functions#sql-dist-functions) function, which returns the
+same ID as `PARTITION_ID`; e.g.:
+
+```
+SELECT KI_PARTITION(), COUNT(*)
+FROM <table>
+GROUP BY 1
+```
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
@@ -942,7 +964,7 @@ a table or partition is the sum of `TOTAL_ROWS` over its records.
 | `CHUNK_ID` | `INTEGER` | ID number of this chunk.  The same ID can appear on more than one rank, so a chunk is identified by its `RANK_NUM`, `TOM_ID`, & `CHUNK_ID` together. |
 | `PARTITION_COLUMNS` | `VARCHAR` | Names of columns or column expressions used to partition the table. |
 | `PARTITION_TYPE` | `VARCHAR(8)` | Type of partition: <br/> <br/> `NONE`: Not partitioned <br/> <br/> `HASH`: [Hash](/content/concepts/tables#partitioning-by-hash) <br/> <br/> `INTERVAL`: [Interval](/content/concepts/tables#partitioning-by-interval) <br/> <br/> `LIST`: [List](/content/concepts/tables#partitioning-by-list) <br/> <br/> `RANGE`: [Range](/content/concepts/tables#partitioning-by-range) <br/> <br/> `SERIES`: [Series](/content/concepts/tables#partitioning-by-series) |
-| `TOTAL_ROWS` | `BIGINT` | Number of records in this chunk.  This is a physical count, which includes deleted records until the chunk is compacted, so it can exceed the table's `COUNT(*)`. |
+| `TOTAL_ROWS` | `BIGINT` | Number of records in this chunk.  This is a physical count:  records deleted from the chunk, including those an `UPDATE` moved to another partition, are counted until the chunk is compacted, so it can exceed the table's `COUNT(*)`. |
 | `LOGICAL_BYTES` | `BIGINT` | Size of this chunk's column data, uncompressed, in bytes. |
 | `ACTUAL_BYTES` | `BIGINT` | Number of bytes the chunk occupies in the persist tier; if the chunk is not in the persist tier, in a cold storage tier; otherwise, in the first tier listed in `STORAGE_TIER`.  This can differ from `LOGICAL_BYTES` due to compression and storage overhead. |
 | `STORAGE_TIER` | `VARCHAR(32)` | Comma-separated list of the tiers holding a copy of this chunk's data, in tier order; e.g., `RAM,PERSIST`.  The tiers are: <br/> <br/> `PERSIST`: [Persist tier](/content/rm/concepts#rm-concepts-tiers-persist) <br/> <br/> `RAM`: [RAM tier](/content/rm/concepts#rm-concepts-tiers-ram) |

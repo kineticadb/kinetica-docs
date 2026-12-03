@@ -6,7 +6,7 @@ description: "execute_sql_request — Kinetica Rust API"
 <div className="kinetica-rustdoc">
 <div className="main-heading">
 <div className="rustdoc-breadcrumbs"><a href="/content/api/rust/index">gpudb\_api</a>::<wbr /><a href="/content/api/rust/generated/index">generated</a>::<wbr /><a href="/content/api/rust/generated/api/index">api</a>::<wbr /><a href="/content/api/rust/generated/api/constants/index">constants</a></div>
-<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L29292">Source</a> </span>
+<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L29334">Source</a> </span>
 </div>
 <div className="details toggle top-doc">
 <div className="docblock">
@@ -47,11 +47,13 @@ description: "execute_sql_request — Kinetica Rust API"
 </div>
 <div id="options.DISTRIBUTED_JOINS" className="dt constant-def"><code>pub const DISTRIBUTED\_JOINS: &amp;str = &quot;distributed\_joins&quot;;</code></div>
 <div className="dd">
-<p>If true, enables the use of distributed joins in servicing the given query. Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.</p>
+<p>\[DEPRECATED–please use distributed\_operations instead\] If true, enables the use of distributed joins in servicing the given query. Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.</p>
 </div>
 <div id="options.DISTRIBUTED_OPERATIONS" className="dt constant-def"><code>pub const DISTRIBUTED\_OPERATIONS: &amp;str = &quot;distributed\_operations&quot;;</code></div>
 <div className="dd">
-<p>If true, enables the use of distributed operations in servicing the given query. Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.</p>
+<p>Controls whether distributed operations (resharding, replication) can be used by the query planner to service the given query.</p>
+<p>If true, enables the use of distributed operations in servicing the given query. The planner may redistribute data among the cluster’s ranks, either resharding it on the needed columns or replicating it, so that operations on data that is not already distributed compatibly can run. This applies to joins between tables that are not sharded on their join columns, or that mix sharded and replicated tables, and to set operations (UNION, INTERSECT, EXCEPT) over inputs with differing distributions. It also lets the planner shard intermediate results, such as aggregations on their grouping columns, to reduce the data that later steps of the query must move.</p>
+<p>If false, no data is redistributed, and any query requiring a distributed join or set operation will fail; hints can be used in the query to change the distribution of the source data to allow the query to succeed. This option has no effect when the data being queried is in a single shard.</p>
 </div>
 <div id="options.FALSE" className="dt constant-def"><code>pub const FALSE: &amp;str = &quot;false&quot;;</code></div>
 <div className="dd"></div>

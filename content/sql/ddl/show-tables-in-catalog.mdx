@@ -1,0 +1,83 @@
+---
+title: SHOW TABLES IN CATALOG
+---
+
+<a id="sql-show-tables-in-catalog"></a>
+
+
+Lists the tables within a schema of an existing
+[catalog](/content/sql/ddl/create-catalog#sql-create-catalog), as its external source reports
+them.
+
+```sql title="SHOW TABLES IN CATALOG Syntax"
+SHOW TABLES <IN | FROM> <catalog name>[.[<database name>.]<schema name>]
+```
+
+
+<Info>
+This statement queries the external source directly, and will fail
+if it is unreachable.  It requires `READ` access on the *catalog* and
+`CONNECT` access on its *data source*; see
+[GRANT Catalog Permission](/content/sql/security/grant-catalog-permission#sql-security-priv-mgmt-catalog-grant).
+</Info>
+
+
+## Parameters
+
+
+<AccordionGroup>
+
+<Accordion title="IN / FROM" id="in-/-from" defaultOpen>
+
+Interchangeable keywords preceding the *catalog* name.
+
+</Accordion>
+
+<Accordion title="&lt;catalog name&gt;" id="<catalog-name>" defaultOpen>
+
+Name of the existing *catalog* whose tables will be listed.
+
+</Accordion>
+
+<Accordion title="&lt;database name&gt;" id="<database-name>" defaultOpen>
+
+Database within the *catalog* holding the schema whose tables will be
+listed.  If omitted, the schema is looked up in the *catalog's* default
+database.
+
+</Accordion>
+
+<Accordion title="&lt;schema name&gt;" id="<schema-name>" defaultOpen>
+
+Schema within the *catalog* whose tables will be listed.  If omitted, the
+*catalog's* `SCHEMA` option is used--see
+[Catalog Options](/content/sql/ddl/create-catalog#sql-catalog-opts).
+
+</Accordion>
+
+</AccordionGroup>
+
+The tables listed depend on the type of *catalog*:
+
+* A JDBC *catalog* over a source with no schemas, such as *MySQL*, takes a
+  database name in place of the schema name.
+* An *Apache Iceberg* *catalog* has namespaces instead of schemas, and lists
+  the tables in the one namespace given (e.g., `sales.eu`).
+
+
+## Response
+
+
+A four-column result set of `DATABASE_NAME`, `SCHEMA_NAME`,
+`TABLE_NAME`, & `TABLE_TYPE`.
+
+
+## Examples
+
+
+To list the tables within a schema of a JDBC *catalog*:
+
+{/* Source: /examples/sql/datalake/datalake.kisql (lines 244) */}
+```sql SHOW TABLES IN CATALOG Example
+SHOW TABLES IN jdbc_cat.example_fed
+```

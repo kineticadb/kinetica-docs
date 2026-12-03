@@ -72,7 +72,7 @@ A list of worker URLs to use for multi-head ingest and retrieval.
 </div>
 <div className="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.gpudb.GPUdb)" className="member-name-link">WorkerList</a><wbr />(<a href="/content/api/java/com/gpudb/GPUdb" title="class in com.gpudb">GPUdb</a>&nbsp;gpudb)</code></div>
 <div className="col-last odd-row-color">
-<div className="block">Creates a <a href="/content/api/java/com/gpudb/WorkerList" title="class in com.gpudb"><code>WorkerList</code></a> from the worker rank addresses the given connection has already discovered for the cluster it is currently on.</div>
+<div className="block">Creates a <a href="/content/api/java/com/gpudb/WorkerList" title="class in com.gpudb"><code>WorkerList</code></a> from the worker rank addresses the given connection has determined for the cluster it is currently on.</div>
 </div>
 <div className="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(com.gpudb.GPUdb,java.lang.String)" className="member-name-link">WorkerList</a><wbr />(<a href="/content/api/java/com/gpudb/GPUdb" title="class in com.gpudb">GPUdb</a>&nbsp;gpudb, <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a>&nbsp;ipPrefix)</code></div>
 <div className="col-last even-row-color">
@@ -189,9 +189,9 @@ Creates a <a href="/content/api/java/com/gpudb/WorkerList" title="class in com.g
 <h3>WorkerList</h3>
 <div className="member-signature"><span className="modifiers">public</span>&nbsp;<span className="element-name">WorkerList</span><wbr /><span className="parameters">(<a href="/content/api/java/com/gpudb/GPUdb" title="class in com.gpudb">GPUdb</a>&nbsp;gpudb)</span> throws <span className="exceptions"><a href="/content/api/java/com/gpudb/GPUdbException" title="class in com.gpudb">GPUdbException</a></span></div>
 <div className="block">
-Creates a <a href="/content/api/java/com/gpudb/WorkerList" title="class in com.gpudb"><code>WorkerList</code></a> from the worker rank addresses the given connection has already discovered for the cluster it is currently on. 
-<p>This reads the connection's addresses; it does not query the server or re-resolve them. They were filtered through the connection's hostname regex when that cluster was discovered, so they already reflect it. </p>
-<p>If the connection has no worker addresses for the current cluster -- multi-head is off at the server, or the cluster advertises none this client can use -- the list is empty and the object using it operates through the head node.</p>
+Creates a <a href="/content/api/java/com/gpudb/WorkerList" title="class in com.gpudb"><code>WorkerList</code></a> from the worker rank addresses the given connection has determined for the cluster it is currently on. 
+<p>This reads the connection's addresses and resolves none of its own. The connection filtered them through its hostname regex and checked that each one answers, in its capability check of the cluster. Where that check has not yet run, this waits for it, so the list is never built from addresses nothing has reached. </p>
+<p>If the connection has no worker addresses for the current cluster -- multi-head is off at the server, the cluster advertises none this client can use, or the ones advertised do not answer -- the list is empty and the object using it operates through the head node.</p>
 </div>
 <div className="dl notes">
 <div className="dt">Parameters:</div>
