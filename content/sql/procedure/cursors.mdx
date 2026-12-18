@@ -1,0 +1,93 @@
+---
+title: Cursors
+---
+
+<a id="sql-procedures-cursors"></a>
+
+
+A cursor steps through the records of a query one at a time, so a
+*SQL procedure* can fetch a record, do other work, and then fetch the next.
+
+```sql title="Cursor Syntax"
+DECLARE <cursor name> CURSOR FOR <query>;
+FETCH NEXT FROM <cursor name> INTO <variable>[, <variable>...];
+CLOSE <cursor name>;
+CLOSE ALL;
+```
+
+* `DECLARE ... CURSOR` opens the cursor on the given query.
+* `FETCH NEXT` assigns the columns of the next record to the listed variables,
+  in order.  If there are no more records, the variables are set to `NULL`.
+* `CLOSE` closes one cursor, and `CLOSE ALL` closes all of the
+  *SQL procedure*'s cursors.  Cursors still open when the *SQL procedure* ends
+  are closed automatically.
+* A cursor belongs to the run of the *SQL procedure* that opened it; it can't be
+  used by a procedure it calls, or returned to its caller.
+
+To process every record of a query, a `FOR` loop over the query is simpler;
+see Loops.
+
+To total a column, fetching one record at a time until there are no more:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 183-200) */}
+```sql Cursor Example
+CREATE OR REPLACE PROCEDURE example.sp_sum_via_cursor()
+LANGUAGE SQL
+DECLARE
+	v DOUBLE;
+	total DOUBLE := 0;
+	n INT := 0;
+BEGIN
+	DECLARE c CURSOR FOR SELECT amount FROM example.sp_amounts ORDER BY id;
+	WHILE (1 = 1) LOOP
+		v := NULL;
+		FETCH NEXT FROM c INTO v;
+		EXIT WHEN (v IS NULL);
+		total := total + v;
+		n := n + 1;
+	END LOOP;
+	CLOSE c;
+	SELECT total AS sum_total, n AS row_count;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 203) */}
+```sql Cursor Example Call
+EXECUTE PROCEDURE example.sp_sum_via_cursor()
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 272-276) */}
+```text Cursor Example Output
++---------------+-------------+
+|     sum_total |   row_count |
++---------------+-------------+
+|   1705.500000 |           4 |
++---------------+-------------+
+```
+
+To fetch the two largest orders, with two columns per record:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 207-221) */}
+```sql Multi-Column Cursor Example
+CREATE OR REPLACE PROCEDURE example.sp_first_two()
+LANGUAGE SQL
+DECLARE
+	first_id INT;
+	first_customer VARCHAR(64);
+	second_id INT;
+	second_customer VARCHAR(64);
+BEGIN
+	DECLARE c CURSOR FOR SELECT id, customer FROM example.sp_amounts ORDER BY amount DESC;
+	FETCH NEXT FROM c INTO first_id, first_customer;
+	FETCH NEXT FROM c INTO second_id, second_customer;
+	CLOSE ALL;
+	SELECT first_id AS first_id, first_customer AS first_customer,
+		second_id AS second_id, second_customer AS second_customer;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 301-305) */}
+```text Multi-Column Cursor Example Output
++------------+------------------+-------------+-------------------+
+|   first_id | first_customer   |   second_id | second_customer   |
++------------+------------------+-------------+-------------------+
+|        104 | Carol            |         102 | Alice             |
++------------+------------------+-------------+-------------------+
+```

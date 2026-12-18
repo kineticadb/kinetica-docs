@@ -53,14 +53,13 @@ The default value is -9999.
 
 <ParamField body="encoding" type="string">
 
-Specifies the encoding for returned records; either 'binary' or 'json'.
+Specifies the encoding for returned records; one of 'binary', 'json' or 'arrow'.
 
 The default value is `binary`.
 
-The supported values are:
-
-- binary
-- json
+- **binary**
+- **json**
+- **arrow**: Indicates that the returned records should be encoded as an Arrow IPC stream, returned in output parameter *binary_encoded_response*.
 
 </ParamField>
 
@@ -103,7 +102,7 @@ The supported values are:
 
 <ParamField body="distributed_joins">
 
-If *true*, enables the use of distributed joins in servicing the given query.  Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.
+[DEPRECATED--please use *distributed_operations* instead] If *true*, enables the use of distributed joins in servicing the given query.  Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.
 
 The default value is `false`.
 
@@ -116,7 +115,11 @@ The supported values are:
 
 <ParamField body="distributed_operations">
 
-If *true*, enables the use of distributed operations in servicing the given query. Any query requiring a distributed join will succeed, though hints can be used in the query to change the distribution of the source data to allow the query to succeed.
+Controls whether distributed operations (resharding, replication) can be used by the query planner to service the given query.
+
+If *true*, enables the use of distributed operations in servicing the given query. The planner may redistribute data among the cluster's ranks, either resharding it on the needed columns or replicating it, so that operations on data that is not already distributed compatibly can run. This applies to joins between tables that are not sharded on their join columns, or that mix sharded and replicated tables, and to set operations (UNION, INTERSECT, EXCEPT) over inputs with differing distributions.  It also lets the planner shard intermediate results, such as aggregations on their grouping columns, to reduce the data that later steps of the query must move.
+
+If *false*, no data is redistributed, and any query requiring a distributed join or set operation will fail; hints can be used in the query to change the distribution of the source data to allow the query to succeed.  This option has no effect when the data being queried is in a single shard.
 
 The default value is `false`.
 

@@ -420,7 +420,7 @@ is enabled by **mcp.enable_server**.
     </tr>
     <tr>
       <td>**mcp_oauth.server_port**</td>
-      <td>Network port the OAuth server listens on. See other configuration options in `/opt/gpudb/auth/bin/conf_template.sh`.</td>
+      <td>Network port the OAuth server listens on. See other configuration options in `/opt/gpudb/connectors/mcp-oauth/bin/conf_tmpl.sh`.</td>
     </tr>
     <tr>
       <td>**mcp_oauth.httpd_proxy_port**</td>
@@ -455,7 +455,7 @@ Server for interfacing with LLMs to generate text to SQL.
     </tr>
     <tr>
       <td>**mcp.server_port**</td>
-      <td>Network port the MCP server listens on. See other configuration options in `/opt/gpudb/mcp/bin/conf_template.sh`.</td>
+      <td>Network port the MCP server listens on. See other configuration options in `/opt/gpudb/connectors/mcp/bin/conf_tmpl.sh`.</td>
     </tr>
     <tr>
       <td>**mcp.httpd_proxy_port**</td>
@@ -695,8 +695,32 @@ rank2.taskcalc_gpu = 1</code></pre><br/>
       <td>Maximum number of kernels that can be running at the same time on a given GPU. Set to `0` for no limit. Only takes effect if **concurrent_kernel_execution** is `true`.</td>
     </tr>
     <tr>
+      <td>**execution_mode**</td>
+      <td>
+        Determines whether to execute kernels on host (CPU) or device (GPU). Possible values are:<br/><br/>
+        <ul>
+          <li>`default`   : Engine decides.</li>
+          <li>`host`      : Execute only on the host.</li>
+          <li>`device`    : Execute only on the device.</li>
+          <li>*&lt;rows&gt;*    : Execute on the host if chunked column contains the given number of *rows* or fewer; otherwise, execute on the device.</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
       <td>**force_host_filter_execution**</td>
       <td>If `true` then all filter execution will be host-only (i.e. CPU). This can be useful for high-concurrency situations and when PCIe bandwidth is a limiting factor.</td>
+    </tr>
+    <tr>
+      <td>**shadow_cube_enabled**</td>
+      <td>Whether or not to enable chunk caching.</td>
+    </tr>
+    <tr>
+      <td>**shadow_cube_size**</td>
+      <td>The maximum number of bytes in the shadow cube cache, shared by aggregate and filter responses. Replaces the deprecated shadow_agg_size / shadow_filter_size keys (still honored when set: their sum is used).</td>
+    </tr>
+    <tr>
+      <td>**shadow_cube_probation_percent**</td>
+      <td>The shadow cube probation segment's memory ceiling, as a percent [1,10] of the protected byte budget (shadow_cube_size); bounds how many first-seen query fingerprints are held before the oldest is evicted.</td>
     </tr>
     <tr>
       <td>**max_get_records_size**</td>
@@ -737,6 +761,14 @@ rank2.taskcalc_gpu = 1</code></pre><br/>
     <tr>
       <td>**enable_mv_input_wrappers**</td>
       <td>Default for whether a materialized view accesses each base table through a wrapper view, so an in-progress out-of-place update cannot make a record momentarily disappear from the view and a long refresh does not block updates to the base tables.  Overridden per-view by the create_materialized_view **enable_mv_input_wrappers** option.</td>
+    </tr>
+    <tr>
+      <td>**max_auto_view_updators**</td>
+      <td>Maximum number of active automatic view updators.</td>
+    </tr>
+    <tr>
+      <td>**feature.cascade_drop_views**</td>
+      <td>When true, dropping a table also drops dependent materialized views, logical views and SQL procedures (as if CASCADE were given) instead of leaving them in an invalidated state.</td>
     </tr>
     <tr>
       <td>**enable_persist_fk_indices**</td>
@@ -1037,6 +1069,14 @@ Workbooks in Kinetica.
 ## Persistence
 
 
+<br/>
+
+<a id="config-main-directories"></a>
+
+
+### Directories
+
+
 <table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
   <thead>
     <tr>
@@ -1061,6 +1101,25 @@ Workbooks in Kinetica.
       <td>**fsync_inodes_immediate**</td>
       <td>Fsync directories in persist after every update to ensure filesystem TOC is up to date.</td>
     </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a id="config-main-metadata-store"></a>
+
+
+### Metadata Store
+
+
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
+  <thead>
+    <tr>
+      <th>Configuration Parameter</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td>**metadata_store_pool_size**</td>
       <td>Maximum number of open metadata stores per rank.</td>
@@ -1076,13 +1135,38 @@ Workbooks in Kinetica.
         </ul>
       </td>
     </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a id="config-main-write-ahead-log"></a>
+
+
+### Write-Ahead Log
+
+
+**max_segment_size**, **segment_count**, **sync_policy** and **checksum** are the WAL settings a new
+table takes when it is created. A table keeps its own copy: a change here reaches existing
+tables only through [/alter/wal](/content/api/rest/alter_wal_rest) on every table ('*'), which also changes these settings in
+memory. **flush_frequency** is global and applies to every table.
+
+
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
+  <thead>
+    <tr>
+      <th>Configuration Parameter</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td>**wal.max_segment_size**</td>
       <td>Maximum size of each write-ahead log (WAL) segment file. Larger sizes generally require more objects to be flushed before a given segment can be freed, thus increasing the WAL disk usage; whereas smaller sizes increase the number of disk open/close operations.</td>
     </tr>
     <tr>
       <td>**wal.segment_count**</td>
-      <td>Approximate number of segment files to split the WAL across. A minimum of two is required. The size of the WAL is limited by **segment_count** * **max_segment_size** (per rank and per tom). Set to `0` to remove a size limit on the WAL itself, but still be bounded by rank tier limits. Set to `-1` to have the database decide automatically per table.</td>
+      <td>Approximate number of segment files to split the WAL across. A minimum of two is required. The size of the WAL is limited by **segment_count** * **max_segment_size** (per rank and per tom). Set to `0` to remove a size limit on the WAL itself, but still be bounded by rank tier limits. Set to `-1` to have the database decide automatically for each table when it is created, and again when [/alter/wal](/content/api/rest/alter_wal_rest) on every table ('*') changes **max_segment_size**.</td>
     </tr>
     <tr>
       <td>**wal.sync_policy**</td>
@@ -1120,6 +1204,25 @@ Workbooks in Kinetica.
       <td>**wal.text_search_co_commit**</td>
       <td>If `true` (default), a chunk's text-search index is committed before its WAL entries are cleared, so a crash always leaves either a committed index or a replayable WAL entry -- flushed rows are never left durable-but-unindexed. If `false`, index commits are decoupled from the WAL flush.</td>
     </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a id="config-main-data-files"></a>
+
+
+### Data Files
+
+
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
+  <thead>
+    <tr>
+      <th>Configuration Parameter</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td>**compression_codec**</td>
       <td>
@@ -1141,6 +1244,29 @@ Workbooks in Kinetica.
       <td>The maximum time in seconds a secondary column store persist data file can be out of sync with memory. Set to a very high number to disable forced syncing.</td>
     </tr>
     <tr>
+      <td>**sms_max_open_files**</td>
+      <td>Maximum number of open files (per-TOM) for the SMS (string) store.</td>
+    </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a id="config-main-startup-loading"></a>
+
+
+### Startup Loading
+
+
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
+  <thead>
+    <tr>
+      <th>Configuration Parameter</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
       <td>**load_vectors_on_start**</td>
       <td rowspan="3">
         Startup data-loading scheme:<br/><br/>
@@ -1157,18 +1283,25 @@ Workbooks in Kinetica.
     <tr>
       <td>**build_materialized_views_on_start**</td>
     </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a id="config-main-chunking"></a>
+
+
+### Chunking
+
+
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left">
+  <thead>
     <tr>
-      <td>**max_auto_view_updators**</td>
-      <td>Maximum number of active automatic view updators.</td>
+      <th>Configuration Parameter</th>
+      <th>Description</th>
     </tr>
-    <tr>
-      <td>**feature.cascade_drop_views**</td>
-      <td>When true, dropping a table also drops dependent materialized views, logical views and SQL procedures (as if CASCADE were given) instead of leaving them in an invalidated state.</td>
-    </tr>
-    <tr>
-      <td>**sms_max_open_files**</td>
-      <td>Maximum number of open files (per-TOM) for the SMS (string) store.</td>
-    </tr>
+  </thead>
+  <tbody>
     <tr>
       <td>**chunk_size**</td>
       <td>Number of records per chunk (`0` disables chunking).</td>
@@ -1180,30 +1313,6 @@ Workbooks in Kinetica.
     <tr>
       <td>**chunk_max_memory**</td>
       <td>Maximum total chunk data size for all columns in a table in bytes. The default is size based on **tier.ram** limits or host memory per rank, up to 8 GB. Set to `0` to disable.</td>
-    </tr>
-    <tr>
-      <td>**execution_mode**</td>
-      <td>
-        Determines whether to execute kernels on host (CPU) or device (GPU). Possible values are:<br/><br/>
-        <ul>
-          <li>`default`   : Engine decides.</li>
-          <li>`host`      : Execute only on the host.</li>
-          <li>`device`    : Execute only on the device.</li>
-          <li>*&lt;rows&gt;*    : Execute on the host if chunked column contains the given number of *rows* or fewer; otherwise, execute on the device.</li>
-        </ul>
-      </td>
-    </tr>
-    <tr>
-      <td>**shadow_cube_enabled**</td>
-      <td>Whether or not to enable chunk caching.</td>
-    </tr>
-    <tr>
-      <td>**shadow_cube_size**</td>
-      <td>The maximum number of bytes in the shadow cube cache, shared by aggregate and filter responses. Replaces the deprecated shadow_agg_size / shadow_filter_size keys (still honored when set: their sum is used).</td>
-    </tr>
-    <tr>
-      <td>**shadow_cube_probation_percent**</td>
-      <td>The shadow cube probation segment's memory ceiling, as a percent [1,10] of the protected byte budget (shadow_cube_size); bounds how many first-seen query fingerprints are held before the oldest is evicted.</td>
     </tr>
   </tbody>
 </table>

@@ -299,14 +299,15 @@ If the external table has a column definition and the source data has no column 
 
 <ParamField body="compression_type">
 
-Source data compression type.
+Source data compression type: which files are checked for compression. A checked file compressed as gzip, bzip2, zstd or lz4 is recognized by its format and decompressed; other files are read as is, so a load can mix compressed and uncompressed files. Compressed data that is corrupt or truncated fails the load. Only delimited_text and json files are decompressed; other file types accept only auto and none, and are read as is.
 
 The default value is `auto`.
 
-- **none**: No compression.
-- **auto**: Auto detect compression type.
-- **gzip**: gzip file compression.
-- **bzip2**: bzip2 file compression.
+- **none**: No decompression: files are read as is.
+- **auto**: Decompress files whose names end in .gz, .bz2, .zst or .lz4.
+- **gzip**: Check every file, whatever its name. Named for gzip, but any supported format is decompressed.
+- **bzip2**: Check every file, whatever its name. Named for bzip2, but any supported format is decompressed.
+- **zstd**: Check every file, whatever its name. Named for zstd, but any supported format is decompressed.
 
 </ParamField>
 
@@ -554,7 +555,9 @@ Number of tasks for reading file per rank. Default will be system configuration 
 
 <ParamField body="pk_conflict_predicate_higher">
 
-The record with higher value for the column resolves the primary-key insert conflict.
+Resolves a primary-key collision by comparing the given column of the record being inserted against that of the existing record: the new record replaces the existing one only if its value for the column is higher; otherwise, it is discarded without error and counted as neither inserted nor updated.  A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.
+
+Setting this option enables the collision resolution by itself, without *update_on_existing_pk*, and takes precedence over *ignore_existing_pk*. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with *pk_conflict_predicate_lower*. If the specified table does not have a primary key, then this option has no effect.
 
 The default value is ''.
 
@@ -562,7 +565,9 @@ The default value is ''.
 
 <ParamField body="pk_conflict_predicate_lower">
 
-The record with lower value for the column resolves the primary-key insert conflict.
+Resolves a primary-key collision by comparing the given column of the record being inserted against that of the existing record: the new record replaces the existing one only if its value for the column is lower; otherwise, it is discarded without error and counted as neither inserted nor updated.  A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.
+
+Setting this option enables the collision resolution by itself, without *update_on_existing_pk*, and takes precedence over *ignore_existing_pk*. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with *pk_conflict_predicate_higher*. If the specified table does not have a primary key, then this option has no effect.
 
 The default value is ''.
 

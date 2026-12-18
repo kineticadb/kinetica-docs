@@ -38,3 +38,49 @@ WHERE hire_date =
         WHERE b.dept_id = l.dept_id
     )
 ```
+
+[Joins](/content/concepts/joins) can be used within a `DELETE` statement
+to delete records based on the results of a `JOIN`.
+
+```sql title="DELETE with JOIN Syntax"
+DELETE <table alias | [<schema name>.]<table name>>
+FROM <table expression>
+[WHERE <expression list>]
+```
+
+The table to delete records from is named after `DELETE`, either by its alias
+in the `FROM` clause or by its name.  Each matching record is deleted once,
+however many joined records it matches.
+
+For example, to delete the employees in the departments being closed, which are
+listed in the `closed_dept` table, using an `INNER JOIN`:
+
+{/* Source: /examples/sql/dml/delete.kisql (lines 106-108) */}
+```sql DELETE with JOIN Clause Example
+DELETE  e
+FROM    example.employee e
+JOIN    example.closed_dept cd ON e.dept_id = cd.dept_id
+```
+
+
+<Tip>
+Simplified `JOIN` syntax is also supported:
+</Tip>
+
+{/* Source: /examples/sql/dml/delete.kisql (lines 124-126) */}
+```sql DELETE with JOIN Clause Alternate Example
+DELETE  e
+FROM    example.employee e, example.closed_dept cd
+WHERE   e.dept_id = cd.dept_id
+```
+
+An outer `JOIN` can delete the records that have no match in the joined table.
+To delete the employees in the departments that are not being closed:
+
+{/* Source: /examples/sql/dml/delete.kisql (lines 142-145) */}
+```sql DELETE with Outer JOIN Example
+DELETE  e
+FROM    example.employee e
+LEFT JOIN example.closed_dept cd ON e.dept_id = cd.dept_id
+WHERE   cd.dept_id IS NULL
+```

@@ -1,0 +1,545 @@
+---
+title: Procedural Language
+---
+
+<a id="sql-procedures-language"></a>
+
+
+Along with SQL statements, the body of a *SQL procedure* can contain procedural
+statements:  variables, conditional logic, loops, row counts, and calls to other
+*SQL procedures*.  [Dynamic SQL](/content/sql/procedure/dynamic-sql), [Exception Handling](/content/sql/procedure/exception-handling), and [Cursors](/content/sql/procedure/cursors) are
+described in their own sections.
+
+
+<a id="sql-procedures-blocks"></a>
+
+
+<a id="blocks-variables"></a>
+## Blocks & Variables
+
+
+The body of a *SQL procedure* is a block:  statements between `BEGIN` and
+`END`, optionally preceded by a `DECLARE` section that declares the block's
+variables.
+
+```sql title="Block Syntax"
+[DECLARE
+    <variable name> <data type> [:= <default value>];
+    ...]
+BEGIN
+    <statement>;
+    ...
+END
+```
+
+* A variable with no default value starts as `NULL`.  A default value can
+  refer to earlier variables and to the *SQL procedure*'s parameters.
+* A value can be assigned to a variable with either `:=` or `=`; e.g.,
+  `counter := counter + 1;`
+* A variable can be assigned the result of a scalar subquery; e.g.,
+  `n := (SELECT COUNT(*) FROM example.sp_orders);`
+* A variable used in a `SELECT` list should be given an alias; otherwise, its
+  column is given a generated name.
+* A block can contain nested blocks, each with its own `DECLARE` section.  A
+  variable declared in a nested block hides any variable of the same name in
+  the enclosing block until the nested block ends.
+
+
+<Note>
+Give a *SQL procedure* whose body contains a nested block a
+`DECLARE` section of its own.  In a body with no `DECLARE` section, the
+statements before and after a nested block are not run.
+</Note>
+
+
+<Info>
+`SELECT ... INTO` is not supported within a *SQL procedure*.  To store
+a query result in variables, assign a scalar subquery, or use [Dynamic SQL](/content/sql/procedure/dynamic-sql)
+with `INTO`.
+</Info>
+
+To compute the total and average of two numbers, using variables:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 70-79) */}
+```sql Variables Example
+CREATE OR REPLACE PROCEDURE example.sp_compute_total(a INT, b INT)
+LANGUAGE SQL
+DECLARE
+	sum_val INT := 0;
+	avg_val DOUBLE;
+BEGIN
+	sum_val := a + b;
+	avg_val = sum_val / 2.0;
+	SELECT sum_val AS total, avg_val AS average;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 82) */}
+```sql Variables Example Call
+EXECUTE PROCEDURE example.sp_compute_total(40, 60)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 96-100) */}
+```text Variables Example Output
++---------+-------------+
+|   total |     average |
++---------+-------------+
+|     100 |   50.000000 |
++---------+-------------+
+```
+
+To show a nested block's variable hiding an enclosing variable of the same name:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 86-98) */}
+```sql Nested Block Example
+CREATE OR REPLACE PROCEDURE example.sp_scope()
+LANGUAGE SQL
+DECLARE
+	x INT := 1;
+	inner_x INT;
+BEGIN
+	DECLARE
+		x INT := 99;
+	BEGIN
+		inner_x := x;
+	END;
+	SELECT inner_x AS inner_x, x AS outer_x;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 123-127) */}
+```text Nested Block Example Output
++-----------+-----------+
+|   inner_x |   outer_x |
++-----------+-----------+
+|        99 |         1 |
++-----------+-----------+
+```
+
+To count the orders in a given year, assigning a scalar subquery to a variable:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 105-112) */}
+```sql Subquery Assignment Example
+CREATE OR REPLACE PROCEDURE example.sp_order_count(target_year INT)
+LANGUAGE SQL
+DECLARE
+	n BIGINT;
+BEGIN
+	n := (SELECT COUNT(*) FROM example.sp_orders WHERE order_year = target_year);
+	SELECT target_year AS order_year, n AS orders;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 145-149) */}
+```text Subquery Assignment Example Output
++--------------+----------+
+|   order_year |   orders |
++--------------+----------+
+|         2025 |        5 |
++--------------+----------+
+```
+
+
+<a id="sql-procedures-conditional"></a>
+
+
+## Conditional Logic
+
+
+An `IF` statement runs the statements under the first condition that is true,
+or the statements under `ELSE` if none is.  A condition can be a boolean
+expression or `EXISTS`, followed by a subquery, which is true if the subquery
+returns any records.
+
+```sql title="IF Syntax"
+IF <condition> THEN
+    <statements>
+[ELSIF <condition> THEN
+    <statements>]
+...
+[ELSE
+    <statements>]
+END IF;
+```
+
+`ELSEIF` is accepted in place of `ELSIF`, and each condition can be written
+with or without parentheses.  Consecutive `IF` statements are evaluated
+independently of each other.
+
+To classify an order by its amount:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 124-137) */}
+```sql IF Example
+CREATE OR REPLACE PROCEDURE example.sp_classify_order(amount DOUBLE)
+LANGUAGE SQL
+DECLARE
+	bucket VARCHAR(16);
+BEGIN
+	IF (amount < 100) THEN
+		bucket := 'small';
+	ELSIF (amount < 500) THEN
+		bucket := 'medium';
+	ELSE
+		bucket := 'large';
+	END IF;
+	SELECT amount AS order_amount, bucket AS size;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 143) */}
+```sql IF Example Call
+EXECUTE PROCEDURE example.sp_classify_order(980.00)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 187-191) */}
+```text IF Example Output
++----------------+---------+
+|   order_amount | size    |
++----------------+---------+
+|     980.000000 | large   |
++----------------+---------+
+```
+
+To log whether a customer exists, using `IF EXISTS`:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 147-155) */}
+```sql IF EXISTS Example
+CREATE OR REPLACE PROCEDURE example.sp_log_if_known(target_id INT)
+LANGUAGE SQL
+BEGIN
+	IF EXISTS (SELECT 1 FROM example.sp_customers WHERE id = target_id) THEN
+		INSERT INTO example.sp_audit VALUES ('seen', target_id, 'known customer');
+	ELSE
+		INSERT INTO example.sp_audit VALUES ('miss', target_id, 'no such customer');
+	END IF;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 158 161) */}
+```sql IF EXISTS Example Calls
+EXECUTE PROCEDURE example.sp_log_if_known(3)
+EXECUTE PROCEDURE example.sp_log_if_known(999)
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 164-166) */}
+```sql IF EXISTS Example Check
+SELECT event, id, note
+FROM example.sp_audit
+ORDER BY id
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 222-227) */}
+```text IF EXISTS Example Output
++---------+-------+--------------------+
+| event   |    id | note               |
++---------+-------+--------------------+
+| seen    |     3 | known customer     |
+| miss    |   999 | no such customer   |
++---------+-------+--------------------+
+```
+
+
+<a id="sql-procedures-loops"></a>
+
+
+## Loops
+
+
+```sql title="Loop Syntax"
+WHILE <condition> LOOP
+    <statements>
+END LOOP;
+
+FOR <variable> IN <start> .. <end> LOOP
+    <statements>
+END LOOP;
+
+FOR <variable>[, <variable>...] IN (<query>) LOOP
+    <statements>
+END LOOP;
+
+EXIT WHEN <condition>;
+```
+
+* A `WHILE` loop runs its statements for as long as its condition is true,
+  checking the condition before each pass.
+* A `FOR` loop over a range runs once for each integer from `<start>` to
+  `<end>`, inclusive.  The bounds can be expressions using variables and
+  parameters.
+* A `FOR` loop over a query runs once for each record the query returns,
+  assigning the record's columns, in order, to the listed variables.  The query
+  must be enclosed in parentheses.
+* A `FOR` loop's variables exist only within the loop.
+* `EXIT WHEN` ends the innermost loop when its condition is true.  It can be
+  used in any type of loop.
+
+To insert a countdown, using `WHILE`:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 181-192) */}
+```sql WHILE Example
+CREATE OR REPLACE PROCEDURE example.sp_countdown(start_at INT)
+LANGUAGE SQL
+DECLARE
+	i INT;
+BEGIN
+	i := start_at;
+	WHILE (i > 0) LOOP
+		INSERT INTO example.sp_countdown_log VALUES (i);
+		i := i - 1;
+	END LOOP;
+	SELECT COUNT(*) AS rows_inserted, MAX(n) AS started_at FROM example.sp_countdown_log;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 195) */}
+```sql WHILE Example Call
+EXECUTE PROCEDURE example.sp_countdown(5)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 263-267) */}
+```text WHILE Example Output
++-----------------+--------------+
+|   rows_inserted |   started_at |
++-----------------+--------------+
+|               5 |            5 |
++-----------------+--------------+
+```
+
+To generate a table of squares, using a `FOR` loop over a range:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 202-209) */}
+```sql FOR (Range) Example
+CREATE OR REPLACE PROCEDURE example.sp_gen_squares(upper_bound INT)
+LANGUAGE SQL
+BEGIN
+	FOR i IN 1 .. upper_bound LOOP
+		INSERT INTO example.sp_squares VALUES (i, i * i);
+	END LOOP;
+	SELECT n, square FROM example.sp_squares ORDER BY n;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 212) */}
+```sql FOR (Range) Example Call
+EXECUTE PROCEDURE example.sp_gen_squares(5)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 290-298) */}
+```text FOR (Range) Example Output
++-----+----------+
+|   n |   square |
++-----+----------+
+|   1 |        1 |
+|   2 |        4 |
+|   3 |        9 |
+|   4 |       16 |
+|   5 |       25 |
++-----+----------+
+```
+
+To total each customer's orders for a year, using a `FOR` loop over a query:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 219-238) */}
+```sql FOR (Query) Example
+CREATE OR REPLACE PROCEDURE example.sp_summarize_year(target_year INT)
+LANGUAGE SQL
+DECLARE
+	v_cust VARCHAR(64);
+	v_total DOUBLE;
+BEGIN
+	FOR v_cust, v_total IN
+	(
+		SELECT c.name, SUM(o.amount)
+		FROM example.sp_customers c
+		JOIN example.sp_orders o ON o.customer_id = c.id
+		WHERE o.order_year = target_year
+		GROUP BY c.name
+		ORDER BY c.name
+	)
+	LOOP
+		INSERT INTO example.sp_order_summary VALUES (v_cust, v_total);
+	END LOOP;
+	SELECT customer, total FROM example.sp_order_summary ORDER BY total DESC;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 241) */}
+```sql FOR (Query) Example Call
+EXECUTE PROCEDURE example.sp_summarize_year(2025)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 333-341) */}
+```text FOR (Query) Example Output
++------------+------------------------+
+| customer   |                  total |
++------------+------------------------+
+| Carol      |   980.0                |
+| Erin       |   700.0                |
+| Alice      |   420.0                |
+| Bob        |    55.5                |
+| Dan        |    10.0                |
++------------+------------------------+
+```
+
+To find the first order at or above a given amount, ending the loop early with
+`EXIT WHEN`:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 245-259) */}
+```sql EXIT WHEN Example
+CREATE OR REPLACE PROCEDURE example.sp_find_first_big(threshold DOUBLE)
+LANGUAGE SQL
+DECLARE
+	v_id INT;
+	v_amount DOUBLE;
+	found_id INT := -1;
+	seen INT := 0;
+BEGIN
+	FOR v_id, v_amount IN (SELECT id, amount FROM example.sp_orders ORDER BY id) LOOP
+		seen := seen + 1;
+		found_id := v_id;
+		EXIT WHEN (v_amount >= threshold);
+	END LOOP;
+	SELECT found_id AS first_big_order_id, seen AS rows_examined;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 262) */}
+```sql EXIT WHEN Example Call
+EXECUTE PROCEDURE example.sp_find_first_big(500.0)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 366-370) */}
+```text EXIT WHEN Example Output
++----------------------+-----------------+
+|   first_big_order_id |   rows_examined |
++----------------------+-----------------+
+|                  104 |               4 |
++----------------------+-----------------+
+```
+
+
+<a id="sql-procedures-row-counts"></a>
+
+
+## Row Counts
+
+
+`GET DIAGNOSTICS` assigns the number of records affected by the most recent
+`INSERT`, `UPDATE`, or `DELETE` statement to a variable.
+
+```sql title="GET DIAGNOSTICS Syntax"
+GET DIAGNOSTICS <variable> = ROW_COUNT;
+```
+
+To delete old events and log how many were removed:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 277-288) */}
+```sql GET DIAGNOSTICS Example
+CREATE OR REPLACE PROCEDURE example.sp_cleanup_old(cutoff INT)
+LANGUAGE SQL
+DECLARE
+	removed BIGINT := 0;
+BEGIN
+	DELETE FROM example.sp_stale_events WHERE ts < cutoff;
+	GET DIAGNOSTICS removed = ROW_COUNT;
+	IF (removed > 0) THEN
+		INSERT INTO example.sp_audit VALUES ('cleanup', 0, 'removed ' || removed || ' rows');
+	END IF;
+	SELECT removed AS rows_removed;
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 291) */}
+```sql GET DIAGNOSTICS Example Call
+EXECUTE PROCEDURE example.sp_cleanup_old(250)
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 406-410) */}
+```text GET DIAGNOSTICS Example Output
++----------------+
+|   rows_removed |
++----------------+
+|              2 |
++----------------+
+```
+
+
+<a id="sql-procedures-nested-calls"></a>
+
+
+## Calling Other Procedures
+
+
+A *SQL procedure* can call another with `EXECUTE PROCEDURE`, as at the top
+level.  The called procedure can itself use procedural statements and call
+other procedures.  To return values to the caller through variables, see
+[Procedure Parameters](/content/sql/procedure/procedure-parameters).
+
+
+<Note>
+Schema-qualify the name of a *SQL procedure* called from within
+another.  Unlike table names, the name of a called procedure is resolved each
+time the calling procedure runs, so an unqualified name can resolve to a
+different procedure, or none, depending on who runs it.
+</Note>
+
+To log the stages of a pipeline, with a procedure that calls another for each
+stage:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 70-84) */}
+```sql Nested Call Example
+CREATE OR REPLACE PROCEDURE example.sp_log_stage(stage_name VARCHAR, batch_id INT)
+LANGUAGE SQL
+BEGIN
+	INSERT INTO example.sp_pipeline_log VALUES (stage_name, batch_id);
+END
+;
+
+CREATE OR REPLACE PROCEDURE example.sp_run_pipeline(run_id INT)
+LANGUAGE SQL
+BEGIN
+	EXECUTE PROCEDURE example.sp_log_stage('extract', run_id);
+	EXECUTE PROCEDURE example.sp_log_stage('transform', run_id);
+	EXECUTE PROCEDURE example.sp_log_stage('load', run_id);
+	SELECT COUNT(*) AS stages_logged FROM example.sp_pipeline_log WHERE batch_id = run_id;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 87) */}
+```sql Nested Call Example Call
+EXECUTE PROCEDURE example.sp_run_pipeline(42)
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 118-122) */}
+```text Nested Call Example Output
++-----------------+
+|   stages_logged |
++-----------------+
+|               3 |
++-----------------+
+```
+
+
+<a id="sql-procedures-results"></a>
+
+
+## Procedure Results
+
+
+The result of a *SQL procedure* is the result of its last `SELECT` statement,
+even if other statements follow it.  If the *SQL procedure* runs no `SELECT`,
+its result is that of its last statement; e.g., the number of records an
+`INSERT` affected.  A *SQL procedure* with `OUT` or `INOUT` parameters
+instead returns their values; see [Procedure Parameters](/content/sql/procedure/procedure-parameters).
+
+To report a region's customers & revenue, and then log the report:
+
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 386-400) */}
+```sql Procedure Result Example
+CREATE OR REPLACE PROCEDURE example.sp_region_report(target_region VARCHAR)
+LANGUAGE SQL
+DECLARE
+	customer_count BIGINT;
+	revenue DOUBLE;
+BEGIN
+	EXECUTE 'SELECT COUNT(*) FROM example.sp_customers WHERE region = $1'
+		INTO customer_count
+		USING target_region;
+	EXECUTE 'SELECT SUM(o.amount) FROM example.sp_orders o JOIN example.sp_customers c ON o.customer_id = c.id WHERE c.region = $1'
+		INTO revenue
+		USING target_region;
+	SELECT target_region AS region, customer_count AS customers, revenue AS revenue;
+	INSERT INTO example.sp_audit VALUES ('report', 0, target_region);
+END
+```
+{/* Source: /examples/sql/procedure/procedural.kisql (lines 403) */}
+```sql Procedure Result Example Call
+EXECUTE PROCEDURE example.sp_region_report('EU')
+```
+{/* Source: /examples/sql/procedure/procedural.out (lines 569-573) */}
+```text Procedure Result Example Output
++----------+-------------+---------------+
+| region   |   customers |       revenue |
++----------+-------------+---------------+
+| EU       |           2 |   1110.000000 |
++----------+-------------+---------------+
+```

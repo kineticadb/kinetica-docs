@@ -40,6 +40,7 @@ Corrective action to take.
 - **shrink_columns**: Shrinks corrupted chunks to the shortest column.
 - **replay_wal**: Manually invokes write-ahead log (WAL) replay on the table.
 - **alter_table**: Reset columns modification after incomplete alter column.
+- **resync_replicas**: Repairs replicated tables whose record counts differ across the worker ranks and toms: the copy with the most records is kept, and every other copy is replaced with it. That copy may include records from a load that did not complete, or records that a delete did not remove. A table whose copies all have the same number of records is not repaired, even if their contents differ. Views cannot be named in input parameter *table_names*; a named table that is not replicated is reported in output parameter *repair_status*. An asterisk selects every replicated table. The repair runs only while no other requests are running. The repaired tables are listed in the *repaired_replicated_tables* entry of the response output parameter *info* map.
 
 </ParamField>
 
@@ -110,6 +111,18 @@ List of repair status by table.
 <ResponseField name="info" type="map of string to strings">
 
 Additional information.
+
+The default value is an empty map ( \{\} ).
+
+<Expandable title="info">
+
+<ResponseField name="repaired_replicated_tables">
+
+If *repair_policy* is *resync_replicas*, comma-separated list of the replicated tables that were repaired.
+
+</ResponseField>
+
+</Expandable>
 
 </ResponseField>
 

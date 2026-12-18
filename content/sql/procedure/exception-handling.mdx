@@ -1,0 +1,232 @@
+---
+title: Exception Handling
+---
+
+<a id="sql-procedures-exceptions"></a>
+
+
+A block can end with an `EXCEPTION` section that handles errors raised by its
+statements.
+
+```sql title="EXCEPTION Syntax"
+BEGIN
+    <statements>
+EXCEPTION
+    WHEN <condition> [OR <condition>...] THEN
+        <statements>
+    [WHEN <condition> [OR <condition>...] THEN
+        <statements>]
+    ...
+END
+```
+
+The following conditions can be handled; condition names are case-insensitive:
+
+| Condition | Description |
+| --- | --- |
+| `gpudb_exception` | Any error reported by the database, such as a missing table or an invalid query. |
+| `user_exception` | An exception raised by `RAISE` with a message and no condition name; see [Raising Exceptions](#raising-exceptions). |
+| `OTHERS` | Any exception not handled by an earlier `WHEN` clause. |
+| *&lt;condition name&gt;* | An exception raised by `RAISE` with that condition name.  Any name can be used. |
+
+* The `WHEN` clauses are checked in order, and the first one that matches the
+  exception handles it.
+* Within a handler, `sqlerrm` holds the exception's message.
+* After a handler runs, the block ends, and the *SQL procedure* continues after
+  the block's `END`; the statements after the one that failed are not run.
+* An exception that isn't handled passes to the enclosing block, and from a
+  called procedure to its caller, with its condition and message.  If no block
+  handles it, the *SQL procedure* stops and reports the error.
+* Database changes made before an exception are not rolled back, whether or not
+  it is handled.
+
+
+<a id="sql-procedures-raise"></a>
+
+
+<a id="raising-exceptions"></a>
+## Raising Exceptions
+
+
+| Statement | Description |
+| --- | --- |
+| `RAISE [EXCEPTION] '<message>';` | Raises `user_exception` with the given message. |
+| `RAISE [EXCEPTION] <condition>('<message>');` | Raises the named condition with the given message. |
+| `RAISE [EXCEPTION] <condition>;` | Raises the named condition with an empty message. |
+| `RAISE;` | Within an exception handler, raises the exception being handled again, with its original condition and message. |
+
+`RAISE` always raises an exception; it does not log a message.  For instance,
+`RAISE NOTICE('...')` raises an exception with the condition name `NOTICE`.
+
+
+<a id="sql-procedures-exception-examples"></a>
+
+
+## Examples
+
+
+To catch the error from inserting into a table that doesn't exist:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 44-56) */}
+```sql Exception Handling Example
+CREATE OR REPLACE PROCEDURE example.sp_safe_insert(table_name VARCHAR)
+LANGUAGE SQL
+DECLARE
+	status VARCHAR(512) := 'ok';
+BEGIN
+	BEGIN
+		EXECUTE 'INSERT INTO ' || table_name || ' VALUES (1)';
+	EXCEPTION
+		WHEN gpudb_exception THEN
+			status := 'caught: ' || sqlerrm;
+	END;
+	SELECT status AS outcome;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 59) */}
+```sql Exception Handling Example Call
+EXECUTE PROCEDURE example.sp_safe_insert('example.no_such_table')
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 69-73) */}
+```text Exception Handling Example Output
++-------------------------------------------------------------------------------------+
+| outcome                                                                             |
++-------------------------------------------------------------------------------------+
+| caught: SqlEngine: Object 'no_such_table' not found within 'example' (S/SDc:1729)   |
++-------------------------------------------------------------------------------------+
+```
+
+To validate an amount, raising and handling a named condition:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 63-75) */}
+```sql Named Condition Example
+CREATE OR REPLACE PROCEDURE example.sp_validate(amount INT)
+LANGUAGE SQL
+BEGIN
+	BEGIN
+		IF (amount < 0) THEN
+			RAISE invalid_amount('amount must be non-negative');
+		END IF;
+		INSERT INTO example.sp_events VALUES ('valid', 'accepted ' || amount);
+	EXCEPTION
+		WHEN invalid_amount THEN
+			INSERT INTO example.sp_events VALUES ('invalid', sqlerrm);
+	END;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 78 81) */}
+```sql Named Condition Example Calls
+EXECUTE PROCEDURE example.sp_validate(-5)
+EXECUTE PROCEDURE example.sp_validate(10)
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 108-113) */}
+```text Named Condition Example Output
++-----------+-------------------------------+
+| event     | note                          |
++-----------+-------------------------------+
+| invalid   | amount must be non-negative   |
+| valid     | accepted 10                   |
++-----------+-------------------------------+
+```
+
+To log an exception in an inner block, and then raise it again for an outer
+block to handle:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 93-108) */}
+```sql Re-Raise Example
+CREATE OR REPLACE PROCEDURE example.sp_log_and_propagate()
+LANGUAGE SQL
+BEGIN
+	BEGIN
+		BEGIN
+			RAISE user_exception('original error');
+		EXCEPTION
+			WHEN OTHERS THEN
+				INSERT INTO example.sp_events VALUES ('inner', 'logged, then re-raised');
+				RAISE;
+		END;
+	EXCEPTION
+		WHEN user_exception THEN
+			INSERT INTO example.sp_events VALUES ('outer', sqlerrm);
+	END;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 151-156) */}
+```text Re-Raise Example Output
++---------+--------------------------+
+| event   | note                     |
++---------+--------------------------+
+| inner   | logged, then re-raised   |
+| outer   | original error           |
++---------+--------------------------+
+```
+
+To handle, in the caller, an exception raised in a called *SQL procedure*:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 123-142) */}
+```sql Exception Across Procedures Example
+CREATE OR REPLACE PROCEDURE example.sp_inner_failure()
+LANGUAGE SQL
+BEGIN
+	RAISE user_exception('failure in the inner procedure');
+END
+;
+
+CREATE OR REPLACE PROCEDURE example.sp_outer_caller()
+LANGUAGE SQL
+DECLARE
+	result VARCHAR(256) := 'ok';
+BEGIN
+	BEGIN
+		EXECUTE PROCEDURE example.sp_inner_failure();
+	EXCEPTION
+		WHEN user_exception THEN
+			result := 'caught: ' || sqlerrm;
+	END;
+	SELECT result AS outcome;
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 145) */}
+```sql Exception Across Procedures Example Call
+EXECUTE PROCEDURE example.sp_outer_caller()
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 193-197) */}
+```text Exception Across Procedures Example Output
++------------------------------------------+
+| outcome                                  |
++------------------------------------------+
+| caught: failure in the inner procedure   |
++------------------------------------------+
+```
+
+To show that a handler ends its block, so the statement after the one that
+failed is skipped, while the statements after the block run:
+
+{/* Source: /examples/sql/procedure/exceptions.kisql (lines 149-163) */}
+```sql Handler Flow Example
+CREATE OR REPLACE PROCEDURE example.sp_handler_exits_block()
+LANGUAGE SQL
+DECLARE
+	last_note VARCHAR(64) := 'ran after the block';
+BEGIN
+	BEGIN
+		INSERT INTO example.sp_events VALUES ('step 1', 'ran');
+		RAISE EXCEPTION 'stop here';
+		INSERT INTO example.sp_events VALUES ('step 2', 'skipped');
+	EXCEPTION
+		WHEN OTHERS THEN
+			INSERT INTO example.sp_events VALUES ('handler', sqlerrm);
+	END;
+	INSERT INTO example.sp_events VALUES ('step 3', last_note);
+END
+```
+{/* Source: /examples/sql/procedure/exceptions.out (lines 229-235) */}
+```text Handler Flow Example Output
++-----------+-----------------------+
+| event     | note                  |
++-----------+-----------------------+
+| handler   | stop here             |
+| step 1    | ran                   |
+| step 3    | ran after the block   |
++-----------+-----------------------+
+```

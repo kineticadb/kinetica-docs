@@ -1,0 +1,118 @@
+---
+title: Context Best Practices
+---
+
+<a id="sql-gpt-overview-best-practices"></a>
+
+
+LLM inferencing behavior is complex, and there is no way to accurately predict
+how it will respond to changes in the *context*.  Building a *context* to
+generate the SQL statements you expect may require some best practices in
+addition to trial and error.
+
+
+## Managing Context Size
+
+
+Increasing the size of the *context* is a trade-off.  Due to the need to limit
+token usage, it is important to eliminate unnecessary information from the
+*context*, while adding what is necessary.
+
+* **Limit the number of tables included in the context.**
+  Adding more tables increases *context* size and gives the model more tables to
+  choose from, which increases the probability of error.  Consider dividing up
+  the inferencing cases into *contexts* of no more than 5 tables.  Tables that
+  can be joined together can be replaced in the *context* by a single
+  [view](/content/sql/ddl/create-view#sql-create-view) that connects them along their
+  relational key columns.
+
+* **Limit the number of columns in the context.**
+  For each table included in a *context*, all of its columns are automatically
+  sent to the LLM, and the space occupied by the column definitions can quickly
+  add up.  If a table has many columns that are not relevant to the inferencing,
+  then create a [view](/content/sql/ddl/create-view#sql-create-view) with only the columns
+  needed for inferencing.
+
+
+## Reducing Ambiguity
+
+
+The model does not know anything about your tables or data other than what is
+provided in the *context*.  It can be helpful to ask yourself:
+*"If a programmer/analyst who is not familiar with the schema was given*
+*these comments and samples would they be able to write correct SQL?"*
+
+In many situations the programmer/analyst might say:
+*"This does not make sense,"* or *"I need more information"*.  The model can't
+ask these questions, because it is programmed to choose the response with the
+highest probability of being correct, regardless of the input provided.  For
+this reason, it is important to consider what it needs to know without being
+ambiguous.
+
+* **Use descriptive column names when possible.**
+  Many tables have short and unintuitive column names.  The model is good at
+  interpreting the meaning of columns based on their names, so descriptive names
+  should be used whenever possible.  Additionally, provide comments for columns
+  that are most likely to be used in queries.  This will make it more likely
+  that the LLM will use these correctly during inferencing.
+
+* **Make sure samples are of high quality.**
+  Providing a sample with an ambiguous question or incorrect answer can confuse
+  the model and degrade performance.  It can adapt to ambiguous questions while
+  inferencing, but the samples should be clear and correct.  If the model
+  answers a question incorrectly when it is provided with a similar sample, then
+  check the samples for ambiguities, errors, or inconsistencies.
+
+* **Provide samples that can help build more complex queries.**
+  An LLM is capable of generating really complex queries. However, it helps to
+  provide simpler samples that give the LLM the building blocks for constructing
+  the complex patterns that you want to see in its responses.
+
+* **Make sure your samples reference tables that are in your environment.**
+  An LLM will likely reference any tables that are provided as part of the
+  *context* in its output, regardless of whether a given table was used in a
+  sample or provided as a table definition.  It is important that a sample
+  definition references tables that are included in the overall *context*
+  supplied to the LLM, as this ensures the LLM has a proper definition
+  (and understanding) of the tables and columns referenced in the query.
+
+
+## Managing SQL Generation
+
+
+The rules and samples in the *context* can be used to suggest to the model how
+to generate the SQL.  This can include features like:  SQL functions to use,
+columns to return, or strategy to use to solve the problem.  It is important to
+understand that these are suggestions, and there is not a guarantee that they
+will be used.  Sometimes trial and error with different suggestions can produce
+the intended result.
+
+* **Provide at least one sample per table.**
+
+  For each table, it can be beneficial to give the model at least one example
+  that queries the table in isolation.
+
+  In some cases, you may add a table for the purpose of it being joined with
+  another table, as you would not ask a question that would use this table in
+  isolation.  It is still useful to include an isolated SQL example on the join
+  column so the model is familiar with the column.
+
+  For example, if you have a geospatial table with shapes of cities that you
+  intend only to join with another table containing positions of landmarks, then
+  you could add a sample for *"What is the boundary geometry of the Washington DC?"*
+  with the generated SQL returning the WKT column containing the city that
+  should be joined.
+
+* **Add rules or samples to show how tables should be joined.**
+
+  Questions that require the LLM to determine that a response needs a join as
+  well as what tables to use for that join are much more challenging than
+  single-table queries.  If the use case requires joins, it is advised to
+  provide samples or rules to show how the tables should be joined.
+
+* **Encapsulate complex and commonly used SQL into views.**
+
+  If you have problems getting the LLM to generate a complex join or
+  aggregation, then consider encapsulating the table(s) involved in a logical
+  view for the *context*.  Unlike materialized views, logical views have
+  essentially no memory footprint in the database.

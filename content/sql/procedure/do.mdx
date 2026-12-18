@@ -1,0 +1,80 @@
+---
+title: DO
+---
+
+<a id="sql-procedures-do"></a>
+
+
+Runs a block of procedural SQL once, without creating a *SQL procedure*.
+
+```sql title="DO Syntax"
+DO [LANGUAGE <SQL | PLPGSQL>]
+[DECLARE
+    <variable name> <data type> [:= <default value>];
+    ...]
+BEGIN
+    <statements>
+END
+```
+
+The block can contain anything the body of a *SQL procedure* can, as described
+in [Procedural Language](/content/sql/procedure/procedural-language), [Dynamic SQL](/content/sql/procedure/dynamic-sql), [Exception Handling](/content/sql/procedure/exception-handling), and
+[Cursors](/content/sql/procedure/cursors); it has no name, parameters, or schedule.  Its result is that of its
+last `SELECT` statement, as described in Procedure Results.
+
+`LANGUAGE PLPGSQL` runs the block on the Python executor; `SQL`, the default,
+runs it on the built-in interpreter.  This is the choice the `execution_mode`
+option makes for [EXECUTE PROCEDURE](/content/sql/procedure/execute-procedure).
+
+`EXPLAIN` can be used with a `DO` block, as with other statements.
+
+
+## Examples
+
+
+To add to a variable in a nested block:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 144-154) */}
+```sql DO Example
+DO
+DECLARE
+	x INT := 1;
+BEGIN
+	DECLARE
+		y INT := 10;
+	BEGIN
+		x := x + y;
+	END;
+	SELECT x AS total;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 207-211) */}
+```text DO Example Output
++---------+
+|   total |
++---------+
+|      11 |
++---------+
+```
+
+To remove old log entries, and report how many were removed:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 158-165) */}
+```sql DO with Row Count Example
+DO
+DECLARE
+	moved BIGINT := 0;
+BEGIN
+	DELETE FROM example.sp_pipeline_log WHERE batch_id < 100;
+	GET DIAGNOSTICS moved = ROW_COUNT;
+	SELECT moved AS removed;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 225-229) */}
+```text DO with Row Count Example Output
++-----------+
+|   removed |
++-----------+
+|         3 |
++-----------+
+```

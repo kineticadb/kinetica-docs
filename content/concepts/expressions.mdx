@@ -2347,10 +2347,56 @@ specified solution type. Returns `0` if the input geometry type is (MULTI)POINT 
 
 </Accordion>
 
-<Accordion title="ST_AZIMUTH(geom1, geom2)" id="st_azimuth-geom1-geom2" defaultOpen>
+<Accordion title="ST_ASBINARY(geom[, byte_order])" id="st_asbinary-geom-byte_order" defaultOpen>
 
-Returns the azimuth in radians defined by the segment between two POINTs, `geom1` and `geom2`.
-Returns a `null` if the input geometry type is MULTIPOINT, (MULTI)LINESTRING, or (MULTI)POLYGON.
+Returns the Well-Known Binary (WKB) form of the given geometry `geom`. The optional `byte_order` (`'NDR'` or `'XDR'`)
+is accepted and ignored; the WKB is always little-endian (NDR).
+
+</Accordion>
+
+<Accordion title="ST_ASEWKB(geom[, byte_order])" id="st_asewkb-geom-byte_order" defaultOpen>
+
+Alias for `ST_ASBINARY`; no SRID is written.
+
+</Accordion>
+
+<Accordion title="ST_ASGEOJSON (geom[, digits[, options]])" id="st_asgeojson-geom-digits-options" defaultOpen>
+
+Returns the given geometry `geom` as a GeoJSON (RFC 7946) geometry object string, with each
+coordinate rounded to at most `digits` decimal places (default *9*, maximum *15*) and written
+without trailing zeros. An empty geometry has an empty `coordinates` (or `geometries`) array.
+Returns `null` if `geom` is `null` or has a NaN or infinite coordinate.
+
+`options` is a bitmask (default *0*):
+
+* `1` - add a `bbox` member, `[minx, miny, maxx, maxy]`, or `[minx, miny, minz, maxx,`
+  `maxy, maxz]` for a geometry with Z; not added for an empty geometry
+* `2`, `4`, `8` - accepted and ignored; geometries carry no SRID, so no CRS member is written
+
+Examples:
+
+* `ST_ASGEOJSON(ST_GEOMFROMTEXT('POINT(1.126 2)'), 2)` returns
+  `{"type":"Point","coordinates":[1.13,2]}`
+* `ST_ASGEOJSON(ST_GEOMFROMTEXT('LINESTRING(0 0,2 3)'), 9, 1)` returns
+  `{"type":"LineString","bbox":[0,0,2,3],"coordinates":[[0,0],[2,3]]}`
+
+</Accordion>
+
+<Accordion title="ST_ASTEXT(geom[, digits])" id="st_astext-geom-digits" defaultOpen>
+
+Returns the Well-Known Text (WKT) form of the given geometry `geom`. The optional `digits` is accepted and ignored;
+coordinates are written in full precision.
+
+</Accordion>
+
+<Accordion title="ST_AZIMUTH(geom1, geom2[, solution])" id="st_azimuth-geom1-geom2-solution" defaultOpen>
+
+Returns the azimuth in radians defined by the segment between two POINTs, `geom1` and `geom2`, using the specified
+solution type. Returns a `null` if the input geometry type is MULTIPOINT, (MULTI)LINESTRING, or (MULTI)POLYGON. Solution
+types available:
+
+* `0` (default) - 2D Euclidean azimuth
+* `1` - azimuth on a sphere
 
 </Accordion>
 
@@ -2361,9 +2407,9 @@ geometry if `geom` is an empty geometry. Returns a `null` if `geom` is a GEOMETR
 
 </Accordion>
 
-<Accordion title="ST_BOUNDINGDIAGONAL(geom)" id="st_boundingdiagonal-geom" defaultOpen>
+<Accordion title="ST_BOUNDINGDIAGONAL(geom[, fits])" id="st_boundingdiagonal-geom-fits" defaultOpen>
 
-Returns the diagonal of the given geometry's (`geom`) bounding box.
+Returns the diagonal of the given geometry's (`geom`) bounding box. The optional boolean `fits` is accepted and ignored.
 
 </Accordion>
 
@@ -2629,9 +2675,13 @@ Returns `1` (true) if `geom1` is within the specified `distance` of the bounding
 
 </Accordion>
 
-<Accordion title="ST_ENVELOPE(geom)" id="st_envelope-geom" defaultOpen>
+<Accordion title="ST_ENVELOPE(geom[, solution])" id="st_envelope-geom-solution" defaultOpen>
 
-Returns the bounding box of a given geometry `geom`.
+Returns the bounding box of a given geometry `geom` using the specified solution type. Solution types available:
+
+* `0` (default) - 2D Euclidean bounding box
+* `1` - bounding box on a sphere; a box that crosses the antimeridian (longitude `180`) is split there and returned as a
+  GEOMETRYCOLLECTION of two boxes, rather than spanning the rest of the globe
 
 </Accordion>
 
@@ -2736,9 +2786,9 @@ centroid of the given geometry
 
 </Accordion>
 
-<Accordion title="ST_GEOMETRYFROMTEXT(wkt)" id="st_geometryfromtext-wkt" defaultOpen>
+<Accordion title="ST_GEOMETRYFROMTEXT(wkt[, srid])" id="st_geometryfromtext-wkt-srid" defaultOpen>
 
-Alias for `ST_GEOMFROMTEXT(wkt)`
+Alias for `ST_GEOMFROMTEXT`
 
 </Accordion>
 
@@ -2786,16 +2836,22 @@ Alias for `H3_CELLTOBOUNDARY`; see [H3 Functions](/content/location_intelligence
 
 </Accordion>
 
-<Accordion title="ST_GEOMFROMTEXT(wkt)" id="st_geomfromtext-wkt" defaultOpen>
+<Accordion title="ST_GEOMFROMTEXT(wkt[, srid])" id="st_geomfromtext-wkt-srid" defaultOpen>
 
-Returns a geometry from the given Well-Known text representation `wkt`. Note that this function is
-only compatible with constants.
+Returns a geometry from the given Well-Known text representation `wkt`. The optional `srid` is accepted and ignored;
+geometries carry no SRID.
 
 </Accordion>
 
 <Accordion title="ST_H3(wkt, resolution)" id="st_h3-wkt-resolution" defaultOpen>
 
 Alias for `H3_GEOMTOCELL`; see [H3 Functions](/content/location_intelligence/geo_functions#geo-functions-h3).
+
+</Accordion>
+
+<Accordion title="ST_HASARC(geom)" id="st_hasarc-geom" defaultOpen>
+
+Returns `0` (false); curved geometries are not supported, so `geom` never contains an arc.
 
 </Accordion>
 
@@ -3222,6 +3278,12 @@ single geometry, returns 1.
 
 </Accordion>
 
+<Accordion title="ST_NUMINTERIORRING(geom)" id="st_numinteriorring-geom" defaultOpen>
+
+Alias for `ST_NUMINTERIORRINGS`
+
+</Accordion>
+
 <Accordion title="ST_NUMINTERIORRINGS(geom)" id="st_numinteriorrings-geom" defaultOpen>
 
 Returns the number of interior rings if `geom` is a POLYGON. Returns `null` if `geom` is
@@ -3429,6 +3491,14 @@ Returns a collection containing paths shared by `geom1` and `geom2`.
 
 </Accordion>
 
+<Accordion title="ST_SHIFTLONGITUDE(geom)" id="st_shiftlongitude-geom" defaultOpen>
+
+Returns the given geometry `geom` with its longitudes shifted between the `-180` to `180` and `0` to `360` ranges:
+each vertex with an x between `-180` and `0` gains `360`, each vertex with an x between `180` and `360` loses
+`360`, and the others are unchanged.
+
+</Accordion>
+
 <Accordion title="ST_SHORTESTLINE(geom1, geom2)" id="st_shortestline-geom1-geom2" defaultOpen>
 
 Returns the 2-D LINESTRING that represents the shortest line of points between the two geometries. If
@@ -3437,20 +3507,21 @@ is empty, `null` is returned
 
 </Accordion>
 
-<Accordion title="ST_SIMPLIFY(geom, tolerance)" id="st_simplify-geom-tolerance" defaultOpen>
+<Accordion title="ST_SIMPLIFY (geom, tolerance[, preserve_topology])" id="st_simplify-geom-tolerance-preserve_topology" defaultOpen>
 
-Returns a simplified version of the given `geom` using an algorithm to reduce the number of points
-comprising a given geometry while attempting to best retain the original shape. The given
-`tolerance` determines how much to simplify the geometry. The higher the `tolerance`, the more
-simplified the returned geometry. Some holes might be removed and some invalid polygons (e.g.,
-self-intersecting, etc.) might be present in the returned geometry. Only (MULTI)LINESTRINGs and
-(MULTI)POLYGONs can be simplified, including those found within GEOMETRYCOLLECTIONs; any other
-geometry objects will be returned unsimplified.
+Returns a simplified version of the given `geom` using an algorithm to reduce the number of points comprising a given
+geometry while attempting to best retain the original shape. The given `tolerance` determines how much to simplify the
+geometry. The higher the `tolerance`, the more simplified the returned geometry. Only (MULTI)LINESTRINGs and (MULTI)POLYGONs
+can be simplified, including those found within GEOMETRYCOLLECTIONs; any other geometry objects will be returned unsimplified.
+
+With `preserve_topology` set to `0` (default), some holes might be removed, polygons might collapse to empty, and some
+invalid polygons (e.g., self-intersecting, etc.) might be present in the returned geometry. With `preserve_topology` set to
+`1`, a topology-preserving algorithm is used: it does not collapse polygons or create self-intersections.
 
 
 <Info>
-The `tolerance` should be provided in the same units as the data. As a rule of thumb,
-a `tolerance` of `0.00001` would correspond to about one meter.
+The `tolerance` should be provided in the same units as the data. As a rule of thumb, a `tolerance` of
+`0.00001` would correspond to about one meter.
 </Info>
 
 </Accordion>
@@ -3607,6 +3678,17 @@ Returns the byte form (WKB) of a geometry from the given text form (WKT)
 
 </Accordion>
 
+<Accordion title="ST_WRAPX(geom, wrap, move)" id="st_wrapx-geom-wrap-move" defaultOpen>
+
+Returns the given geometry `geom` with the parts on one side of the vertical line *x* = `wrap` moved by `move` along the
+x axis. If `move` is positive, the parts with an x less than `wrap` are moved; if it is negative, the parts with an x
+greater than or equal to `wrap` are moved. Lines and polygons are first split at `wrap`, so the result can be a
+GEOMETRYCOLLECTION.
+
+For example, `ST_WRAPX('LINESTRING(-170 0, -160 0)', 0, 360)` returns `LINESTRING (190 0, 200 0)`.
+
+</Accordion>
+
 <Accordion title="ST_X(geom)" id="st_x-geom" defaultOpen>
 
 Returns the X coordinate of the POINT `geom`; if the coordinate is not available, `null` is
@@ -3648,6 +3730,13 @@ Alias for `ST_MINY()`
 <Accordion title="ST_ZMAX(geom)" id="st_zmax-geom" defaultOpen>
 
 Alias for `ST_MAXZ()`
+
+</Accordion>
+
+<Accordion title="ST_ZMFLAG(geom)" id="st_zmflag-geom" defaultOpen>
+
+Returns the coordinate dimensions of the given geometry `geom`: `0` for 2D, `1` for 2D with M, `2` for 3D (Z), and
+`3` for 3D with M.
 
 </Accordion>
 
@@ -3715,6 +3804,23 @@ used in conjunction with overlapping geometries.
 
 </Accordion>
 
+<Accordion title="ST_ESTIMATEDEXTENT ([schema,] table, column)" id="st_estimatedextent-schema-table-column" defaultOpen>
+
+Returns the bounding box of all of the geometries in the geometry column
+`column` of the table `table`, in the schema `schema` if given. The schema,
+table, and column names are given as string literals. This is equivalent to
+selecting `ST_EXTENT(column)` from the table.
+
+</Accordion>
+
+<Accordion title="ST_EXTENT(geom)" id="st_extent-geom" defaultOpen>
+
+Returns the bounding box of the given geometries `geom` as a POLYGON, or as a
+POINT if they are all the same point. Returns `null` if there are no
+geometries.
+
+</Accordion>
+
 <Accordion title="ST_INTERSECTION_AGGREGATE(geom)" id="st_intersection_aggregate-geom" defaultOpen>
 
 Returns a POLYGON or MULTIPOLYGON comprising the shared portion between all
@@ -3753,6 +3859,12 @@ Returns a GEOMETRYCOLLECTION containing POLYGONs comprising the provided
 calculating the resulting GEOMETRYCOLLECTION. If a valid POLYGON cannot be
 constructed from the provided (MULTI)LINESTRING(s), an empty GEOMETRYCOLLECTION
 will be returned.
+
+</Accordion>
+
+<Accordion title="ST_UNION_AGGREGATE(geom)" id="st_union_aggregate-geom" defaultOpen>
+
+Alias for `ST_DISSOLVE`.
 
 </Accordion>
 
@@ -4283,13 +4395,23 @@ ORDER BY id, fence_name
 #### H3 Functions
 
 
-The functions below support various operations using the H3 geospatial indexing scheme.
+The functions below support various operations using the H3 geospatial indexing scheme. An H3 index
+is an unsigned long; resolutions range from `0` (coarsest) to `15` (finest).
+
+
+<Info>
+These functions return NULL, not an error or a default value, when an argument is out of range
+(such as a resolution outside `0` to `15`), when a requested resolution is in the wrong direction
+(a parent at a finer resolution, or a child at a coarser one), and when an H3 index argument is not a
+valid cell. Use `H3_ISVALID` to check an index.
+</Info>
 
 <AccordionGroup>
 
 <Accordion title="H3_CELLTOBOUNDARY(h3_index)" id="h3_celltoboundary-h3_index" defaultOpen>
 
-Returns a POLYGON boundary box of the H3 index identified by the given `h3_index`.
+Returns the boundary of the cell `h3_index` as a POLYGON. Returns NULL if `h3_index` is not a valid
+cell.
 
 See [Geohash-H3](/content/snippets/geohash-h3) for an example.
 
@@ -4304,15 +4426,30 @@ Alias for `H3_CELLTOFIRSTCHILD`.
 <Accordion title="H3_CELLTOCHILDN(h3_index, res, i)" id="h3_celltochildn-h3_index-res-i" defaultOpen>
 
 Returns the H3 index corresponding to the 0-based `i` th child at resolution `res` for the given
-`h3_index`.  The value `i` should be less than the number of children returned from calling
+`h3_index`. The value `i` should be less than the number of children returned from calling
 `H3_CELLTOCHILDRENSIZE(h3_index, res)`.
+
+Returns NULL if `h3_index` is not a valid cell, if `res` is coarser than the resolution of `h3_index`
+or greater than `15`, or if `i` is out of range.
 
 </Accordion>
 
 <Accordion title="H3_CELLTOCHILDPOS(h3_index, res)" id="h3_celltochildpos-h3_index-res" defaultOpen>
 
-Returns the position of the given `h3_index` within an ordered list of the children of the cell's
-parent at resolution `res`. This is the inverse of `H3_CHILDPOSTOCELL` (`H3_CELLTOCHILDN`).
+Returns the position of the given `h3_index` within an ordered list of the children of the cell's parent
+at resolution `res`. This is the inverse of `H3_CHILDPOSTOCELL` (`H3_CELLTOCHILDN`).
+
+Returns NULL if `h3_index` is not a valid cell, or if `res` is finer than the resolution of
+`h3_index` or negative.
+
+</Accordion>
+
+<Accordion title="H3_CELLTOCHILDREN(h3_index, res)" id="h3_celltochildren-h3_index-res" defaultOpen>
+
+Returns an array of the H3 indexes of the children of `h3_index` at resolution `res`.
+
+Returns NULL if `h3_index` is not a valid cell, if `res` is coarser than the resolution of `h3_index`
+or greater than `15`, or if there would be more than 1,000,000 children.
 
 </Accordion>
 
@@ -4320,13 +4457,20 @@ parent at resolution `res`. This is the inverse of `H3_CHILDPOSTOCELL` (`H3_CELL
 
 Returns the number of child cells at resolution `res` for the given `h3_index`.
 
+Returns NULL if `h3_index` is not a valid cell, or if `res` is coarser than the resolution of
+`h3_index` or greater than `15`.
+
 </Accordion>
 
 <Accordion title="H3_CELLTOFIRSTCHILD(h3_index, res)" id="h3_celltofirstchild-h3_index-res" defaultOpen>
 
 Returns the H3 index corresponding to the first child at resolution `res` for the given `h3_index`.
+This is the child at the center of the cell.
 
 This is equivalent to `H3_CELLTOCHILDN(h3_index,res,0)`.
+
+Returns NULL if `h3_index` is not a valid cell, or if `res` is coarser than the resolution of
+`h3_index` or greater than `15`.
 
 </Accordion>
 
@@ -4334,7 +4478,10 @@ This is equivalent to `H3_CELLTOCHILDN(h3_index,res,0)`.
 
 Returns the H3 index corresponding to the last child at resolution `res` for the given `h3_index`.
 
-This is equivalent to `H3_CELLTOCHILDN(h3_index,res,H3_CELLTOCHILDRENSIZE(h3_index, res)-1)`.
+This is equivalent to `H3_CELLTOCHILDN(h3_index,res,H3_CELLTOCHILDRENSIZE(h3_index,res)-1)`.
+
+Returns NULL if `h3_index` is not a valid cell, or if `res` is coarser than the resolution of
+`h3_index` or greater than `15`.
 
 </Accordion>
 
@@ -4342,11 +4489,15 @@ This is equivalent to `H3_CELLTOCHILDN(h3_index,res,H3_CELLTOCHILDRENSIZE(h3_ind
 
 Returns the H3 index corresponding to the parent cell of the given `h3_index` at resolution `res`.
 
+Returns NULL if `h3_index` is not a valid cell, or if `res` is finer than the resolution of
+`h3_index` or negative.
+
 </Accordion>
 
 <Accordion title="H3_CELLTOXY(h3_index)" id="h3_celltoxy-h3_index" defaultOpen>
 
-Returns a WKT POINT corresponding to the centroid of the given `h3_index`.
+Returns a WKT POINT corresponding to the center of the given `h3_index`. Returns NULL if `h3_index` is
+not a valid cell.
 
 </Accordion>
 
@@ -4358,9 +4509,12 @@ Alias for `H3_CELLTOCHILDN(h3_index, res, i)`.
 
 <Accordion title="H3_GEOMTOCELL(geom, res)" id="h3_geomtocell-geom-res" defaultOpen>
 
-Returns the H3 index, similar to a geohash, for the cell containing the centroid of the geometry
-`geom` with the given resolution `res`.  The higher the resolution, the more precise the index
-is. The resolution `res` must be an integer between `0` and `15`.
+Returns the H3 index, similar to a geohash, for the cell containing the centroid of the geometry `geom`
+(as computed by `ST_CENTROID`) with the given resolution `res`. The higher the resolution, the more
+precise the index is. The resolution `res` must be an integer between `0` and `15`.
+
+Returns NULL if `geom` is empty, if any of its coordinates is outside the longitude range `-180` to
+`180` or the latitude range `-90` to `90`, or if `res` is out of range.
 
 See [Geohash-H3](/content/snippets/geohash-h3) for an example.
 
@@ -4368,34 +4522,44 @@ See [Geohash-H3](/content/snippets/geohash-h3) for an example.
 
 <Accordion title="H3_GETRESOLUTION(h3_index)" id="h3_getresolution-h3_index" defaultOpen>
 
-Returns the resolution of the H3 index `h3_index`.
+Returns the resolution of the H3 index `h3_index`. The index is not checked; use `H3_ISVALID` to check
+that it is a valid cell.
 
 </Accordion>
 
 <Accordion title="H3_GRIDDISK(h3_index, k)" id="h3_griddisk-h3_index-k" defaultOpen>
 
-Returns an array of H3 indexes within a given distance `k` from the provided H3 index `h3_index`.
+Returns an array of the H3 indexes within `k` steps of the provided H3 index `h3_index`, including
+`h3_index` itself. The distance `k` must be between `0` and `50`. A disk that includes one of the
+twelve pentagon cells of a resolution has fewer than the usual 3k(k+1)+1 cells.
+
+Returns NULL if `h3_index` is not a valid cell, or if `k` is out of range.
 
 </Accordion>
 
 <Accordion title="H3_GRIDDISKN(h3_index, k, i)" id="h3_griddiskn-h3_index-k-i" defaultOpen>
 
-Returns the `i` <sup>th</sup> H3 index within a given distance `k` from the provided H3 index
-`h3_index`.  This function would typically be used in conjunction with `H3_NUMGRIDDISK` via iter-join.
-The value of `i` should be between `0` and the result of `H3_NUMGRIDDISK(h3_index, k)` - `1`.
+Returns the `i` <sup>th</sup> H3 index within `k` steps of the provided H3 index `h3_index`. This
+function would typically be used in conjunction with `H3_NUMGRIDDISK` via iter-join. The value of `i`
+should be between `0` and the result of `H3_NUMGRIDDISK(h3_index, k)` - `1`.
+
+Returns NULL if `h3_index` is not a valid cell, or if `k` or `i` is out of range.
 
 </Accordion>
 
 <Accordion title="H3_GRIDRING(h3_index, k)" id="h3_gridring-h3_index-k" defaultOpen>
 
-Returns an array of H3 indexes comprising a hollow ring at a distance `k` from the provided
-H3 index `h3_index`.
+Returns an array of H3 indexes comprising a hollow ring at exactly `k` steps from the provided H3 index
+`h3_index`. The distance `k` must be between `0` and `100`; a `k` of `0` returns `h3_index`
+itself. A ring that meets a pentagon cell has fewer than the usual 6k cells.
+
+Returns NULL if `h3_index` is not a valid cell, or if `k` is out of range.
 
 </Accordion>
 
 <Accordion title="H3_H3TOSTRING(h3_index)" id="h3_h3tostring-h3_index" defaultOpen>
 
-Returns the string representation of the H3 index `h3_index`.
+Returns the string representation (hexadecimal) of the H3 index `h3_index`.
 
 
 <Info>
@@ -4404,18 +4568,24 @@ This function is the inverse of `H3_STRINGTOH3`.
 
 </Accordion>
 
+<Accordion title="H3_HEXRING(h3_index, k)" id="h3_hexring-h3_index-k" defaultOpen>
+
+Alias for `H3_GRIDRING`.
+
+</Accordion>
+
 <Accordion title="H3_ISVALID(h3_index)" id="h3_isvalid-h3_index" defaultOpen>
 
-Returns `1` (true) if the given H3 index `h3_index` is a valid H3 index value; otherwise
-returns `0` (false).
+Returns `1` (true) if the given H3 index `h3_index` is a valid H3 index value; otherwise returns `0`
+(false).
 
 </Accordion>
 
 <Accordion title="H3_LATLNGTOCELL (latitude, longitude, res)" id="h3_latlngtocell-latitude-longitude-res" defaultOpen>
 
 Returns the H3 index, similar to a geohash, for the cell containing the `latitude` and `longitude`
-coordinate, with the given resolution `res`.  The higher the resolution, the more precise the index
-is. The resolution `res` must be an integer between `0` and `15`.
+coordinate, with the given resolution `res`. The higher the resolution, the more precise the index is.
+The resolution `res` must be an integer between `0` and `15`; otherwise NULL is returned.
 
 Equivalent to `H3_XYTOCELL(longitude, latitude, res)`.
 
@@ -4423,38 +4593,64 @@ Equivalent to `H3_XYTOCELL(longitude, latitude, res)`.
 
 <Accordion title="H3_NUMGRIDDISK(h3_index, k)" id="h3_numgriddisk-h3_index-k" defaultOpen>
 
-Returns the number of cells at a distance of `k` from the provided H3 index `h3_index`. This function
-would typically be used in conjunction with `H3_GRIDDISKN` via iter-join.
+Returns the number of cells within `k` steps of the provided H3 index `h3_index`: the length of the
+array `H3_GRIDDISK(h3_index, k)` returns. This function would typically be used in conjunction with
+`H3_GRIDDISKN` via iter-join.
+
+Returns NULL if `h3_index` is not a valid cell, or if `k` is not between `0` and `50`.
 
 </Accordion>
 
 <Accordion title="H3_NUMPOLYGONTOCELLS(geom, res)" id="h3_numpolygontocells-geom-res" defaultOpen>
 
-Returns the number of cells at the given resolution `res` that are within the given geometry `geom`.
-Only polygon geometries are supported. This function would typically be used in conjunction with
-`H3_POLYGONTOCELLSN` via iter-join.
+Returns the number of cells at the given resolution `res` whose centers are within the given geometry
+`geom`. This function would typically be used in conjunction with `H3_POLYGONTOCELLSN` via iter-join.
+
+Only POLYGON geometries are supported. Returns `0` for any other geometry type, including MULTIPOLYGON,
+and if the polygon's estimated number of cells exceeds 1,000,000.
 
 </Accordion>
 
 <Accordion title="H3_POLYGONTOCELLS(geom, res)" id="h3_polygontocells-geom-res" defaultOpen>
 
-Returns an array of H3 indexes at the given resolution `res` that are within the given geometry `geom`.
-Only polygon geometries are supported.
+Returns an array of H3 indexes at the given resolution `res` whose centers are within the given geometry
+`geom`.
+
+Only POLYGON geometries are supported. Returns NULL for any other geometry type, including MULTIPOLYGON,
+and if the polygon's estimated number of cells exceeds 1,000,000.
 
 </Accordion>
 
 <Accordion title="H3_POLYGONTOCELLSN(geom, res, i)" id="h3_polygontocellsn-geom-res-i" defaultOpen>
 
-Returns the `i` <sup>th</sup> H3 index at the given resolution `res` that is within the given geometry
-`geom`.  Only polygon geometries are supported. This function would typically be used in conjunction with
-`H3_NUMPOLYGONTOCELLS` via iter-join. The value of `i` should be between `0` and the value returned
-from `H3_NUMPOLYGONTOCELLS(geom, res)` - `1`.
+Returns the `i` <sup>th</sup> H3 index at the given resolution `res` whose center is within the given
+geometry `geom`. This function would typically be used in conjunction with `H3_NUMPOLYGONTOCELLS` via
+iter-join. The value of `i` should be between `0` and the value returned from
+`H3_NUMPOLYGONTOCELLS(geom, res)` - `1`; otherwise NULL is returned.
+
+Only POLYGON geometries are supported, as for `H3_POLYGONTOCELLS`.
+
+</Accordion>
+
+<Accordion title="H3_POLYGONTOCELLSTRINGS(geom, res)" id="h3_polygontocellstrings-geom-res" defaultOpen>
+
+Returns the same cells as `H3_POLYGONTOCELLS`, as an array of their string representations (see
+`H3_H3TOSTRING`).
+
+</Accordion>
+
+<Accordion title="H3_RESOLUTION(h3_index)" id="h3_resolution-h3_index" defaultOpen>
+
+Alias for `H3_GETRESOLUTION`.
 
 </Accordion>
 
 <Accordion title="H3_STRINGTOH3(h3_string)" id="h3_stringtoh3-h3_string" defaultOpen>
 
-Returns the H3 index corresponding to the string representation `h3_string`.
+Returns the H3 index corresponding to the string representation `h3_string`, which can be of any string
+type. Returns NULL unless `h3_string` is 1 to 16 hexadecimal digits.
+
+The result is not checked; use `H3_ISVALID` to check that it is a valid cell.
 
 
 <Info>
@@ -4463,11 +4659,65 @@ This function is the inverse of `H3_H3TOSTRING`.
 
 </Accordion>
 
+<Accordion title="H3_TOCENTERCHILD(h3_index, res)" id="h3_tocenterchild-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOFIRSTCHILD`.
+
+</Accordion>
+
+<Accordion title="H3_TOCHILDN(h3_index, res, i)" id="h3_tochildn-h3_index-res-i" defaultOpen>
+
+Alias for `H3_CELLTOCHILDN`.
+
+</Accordion>
+
+<Accordion title="H3_TOCHILDPOS(h3_index, res)" id="h3_tochildpos-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOCHILDPOS`.
+
+</Accordion>
+
+<Accordion title="H3_TOCHILDRENSIZE(h3_index, res)" id="h3_tochildrensize-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOCHILDRENSIZE`.
+
+</Accordion>
+
+<Accordion title="H3_TOFIRSTCHILD(h3_index, res)" id="h3_tofirstchild-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOFIRSTCHILD`.
+
+</Accordion>
+
+<Accordion title="H3_TOLASTCHILD(h3_index, res)" id="h3_tolastchild-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOLASTCHILD`.
+
+</Accordion>
+
+<Accordion title="H3_TOPARENT(h3_index, res)" id="h3_toparent-h3_index-res" defaultOpen>
+
+Alias for `H3_CELLTOPARENT`.
+
+</Accordion>
+
+<Accordion title="H3_TOSTRING(h3_index)" id="h3_tostring-h3_index" defaultOpen>
+
+Alias for `H3_H3TOSTRING`.
+
+</Accordion>
+
+<Accordion title="H3_TOXY(h3_index)" id="h3_toxy-h3_index" defaultOpen>
+
+Alias for `H3_CELLTOXY`.
+
+</Accordion>
+
 <Accordion title="H3_XYTOCELL(x, y, res)" id="h3_xytocell-x-y-res" defaultOpen>
 
-Returns the H3 index, similar to a geohash, for the cell containing the `x` and `y` coordinate,
-with the given resolution `res`.  The higher the resolution, the more precise the index is. The
-resolution `res` must be an integer between `0` and `15`.
+Returns the H3 index, similar to a geohash, for the cell containing the `x` and `y` coordinate, with
+the given resolution `res`. The higher the resolution, the more precise the index is. The resolution
+`res` must be an integer between `0` and `15`; otherwise NULL is returned.
 
 Equivalent to `H3_LATLNGTOCELL(y, x, res)`.
 
@@ -7187,6 +7437,10 @@ letters for the associated optional modified behaviors:
   </thead>
   <tbody>
   <tr>
+    <td><code>c</code></td>
+    <td>Case-sensitive matches (the default)</td>
+  </tr>
+  <tr>
     <td><code>i</code></td>
     <td>Case-insensitive matches</td>
   </tr>
@@ -7206,6 +7460,9 @@ letters for the associated optional modified behaviors:
 </table>
 </div>
 
+
+Of `c` and `i`, the last one given applies.  Any other character
+is an error.
 
 The escape character used to match wildcards in the `expr` literally
 is `\`.

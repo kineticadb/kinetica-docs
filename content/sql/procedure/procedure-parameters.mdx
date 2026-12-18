@@ -1,0 +1,131 @@
+---
+title: Procedure Parameters
+---
+
+<a id="sql-procedures-parameters"></a>
+
+
+A *SQL procedure* can take parameters, each with a mode that sets the direction
+in which its value passes.
+
+```sql title="Parameter Definition Syntax"
+[IN | OUT | INOUT] <parameter name> <data type>
+```
+
+| Mode | Description |
+| --- | --- |
+| `IN` | Supplied by the caller.  This is the default. |
+| `INOUT` | Supplied by the caller, can be changed by the *SQL procedure*, and its final value is returned. |
+| `OUT` | Set by the *SQL procedure*, and its final value is returned.  The caller passes `NULL` in its position. |
+
+* The caller passes a value for every parameter, in order.
+* A *SQL procedure* with `OUT` or `INOUT` parameters returns a single record
+  of their final values, with a column named after each parameter.  This takes
+  the place of any other result.
+* When one *SQL procedure* calls another, a variable passed in an `OUT` or
+  `INOUT` position is set to the parameter's final value.  The called
+  procedure's name must be schema-qualified for this.
+
+To greet the given name:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 31-35) */}
+```sql IN Parameter Example
+CREATE OR REPLACE PROCEDURE example.sp_greet(name VARCHAR)
+LANGUAGE SQL
+BEGIN
+	SELECT 'hello, ' || name || '!' AS greeting;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 38) */}
+```sql IN Parameter Example Call
+EXECUTE PROCEDURE example.sp_greet('Alice')
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 44-48) */}
+```text IN Parameter Example Output
++-----------------+
+| greeting        |
++-----------------+
+| hello, Alice!   |
++-----------------+
+```
+
+To return the quotient & remainder of a division through `OUT` parameters:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 42-47) */}
+```sql OUT Parameter Example
+CREATE OR REPLACE PROCEDURE example.sp_divmod(IN a INT, IN b INT, OUT q INT, OUT r INT)
+LANGUAGE SQL
+BEGIN
+	q := a / b;
+	r := a - (a / b) * b;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 50) */}
+```sql OUT Parameter Example Call
+EXECUTE PROCEDURE example.sp_divmod(17, 5, NULL, NULL)
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 64-68) */}
+```text OUT Parameter Example Output
++-----+-----+
+|   q |   r |
++-----+-----+
+|   3 |   2 |
++-----+-----+
+```
+
+To increase a counter through an `INOUT` parameter:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 54-58) */}
+```sql INOUT Parameter Example
+CREATE OR REPLACE PROCEDURE example.sp_bump(INOUT counter INT, IN step INT)
+LANGUAGE SQL
+BEGIN
+	counter := counter + step;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 61) */}
+```sql INOUT Parameter Example Call
+EXECUTE PROCEDURE example.sp_bump(10, 5)
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 83-87) */}
+```text INOUT Parameter Example Output
++-----------+
+|   counter |
++-----------+
+|        15 |
++-----------+
+```
+
+To add ten twice, passing a variable to the `OUT` parameter of a called
+procedure:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 91-105) */}
+```sql OUT Parameter in a Nested Call Example
+CREATE OR REPLACE PROCEDURE example.sp_add_ten(IN a INT, OUT c INT)
+LANGUAGE SQL
+BEGIN
+	c := a + 10;
+END
+;
+
+CREATE OR REPLACE PROCEDURE example.sp_add_ten_twice(IN x INT, OUT result INT)
+LANGUAGE SQL
+DECLARE
+	v INT;
+BEGIN
+	EXECUTE PROCEDURE example.sp_add_ten(x, v);
+	EXECUTE PROCEDURE example.sp_add_ten(v, result);
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 108) */}
+```sql OUT Parameter in a Nested Call Example Call
+EXECUTE PROCEDURE example.sp_add_ten_twice(5, NULL)
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 149-153) */}
+```text OUT Parameter in a Nested Call Example Output
++----------+
+|   result |
++----------+
+|       25 |
++----------+
+```

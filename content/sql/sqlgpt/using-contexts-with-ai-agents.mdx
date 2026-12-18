@@ -1,0 +1,414 @@
+---
+title: Using Contexts with AI Agents
+---
+
+<a id="context-agents"></a>
+
+
+A *context* can give an AI agent what it needs to write SQL against the tables
+the *context* annotates, whichever model or agent framework the agent uses.  The
+agent reads the *context* with ordinary SQL, over any connection it already has
+to *Kinetica*, and builds a prompt for its own model from:
+
+* the declared schema of each table in the *context*
+* the *context's* table and column comments, which say what the data means
+* its rules, which constrain how queries are written
+* its samples, which pair questions with the SQL that answers them
+
+The model writes a query, and the agent runs it over the same connection.
+
+The examples in this section use the following *context*:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 66-108) */}
+```sql Agent Context Example
+CREATE CONTEXT example.departures_ctx
+(
+	TABLE = example.departures
+	COMMENT = 'Scheduled flight departures, one record per flight'
+	COMMENTS =
+	(
+		airline = 'IATA code of the operating airline',
+		origin = 'IATA code of the departure airport',
+		dest = 'IATA code of the arrival airport',
+		sched_dep = 'Scheduled departure time, in UTC',
+		dep_delay = 'Departure delay in minutes; negative if the flight left early'
+	)
+	RULES =
+	(
+		'A flight is late when dep_delay is greater than 15',
+		'Do not use the flight_id column'
+	)
+),
+(
+	TABLE = example.airports
+	COMMENT = 'Airports, by IATA code'
+	COMMENTS =
+	(
+		iata = 'IATA code of the airport',
+		city = 'City the airport serves'
+	)
+),
+(
+	SAMPLES =
+	(
+		'How many flights left late?' =
+		'SELECT COUNT(*) FROM example.departures WHERE dep_delay > 15',
+
+		'Which city had the most departures?' =
+		'SELECT a.city, COUNT(*) AS departures FROM example.departures d JOIN example.airports a ON d.origin = a.iata GROUP BY a.city ORDER BY departures DESC LIMIT 1'
+	)
+),
+(
+	RULES =
+	(
+		'Join departures to airports on departures.origin = airports.iata for the departure airport, or on departures.dest = airports.iata for the arrival airport'
+	)
+)
+```
+
+
+## Agent Permissions
+
+
+Run the agent as a user with:
+
+* `READ` permission on the *context*; see
+  [GRANT Context Permission](/content/sql/security/grant-context-permission#sql-security-priv-mgmt-gpt-grant)
+* `SELECT` permission on each table in the *context*; see
+  [GRANT Table Permission](/content/sql/security/grant-table-permission#sql-security-priv-mgmt-table-grant)
+
+The agent needs both to read the *context*:  the *context* catalog tables leave
+out any table the user can't `SELECT` from, along with its columns.
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 117 119 122 125) */}
+```sql Agent User Example
+CREATE USER agent_user;
+GRANT READ ON CONTEXT example.departures_ctx TO agent_user
+GRANT SELECT ON TABLE example.departures TO agent_user
+GRANT SELECT ON TABLE example.airports TO agent_user
+```
+
+
+<Tip>
+A user with only these permissions can't change data, whatever query
+the agent's model writes.
+</Tip>
+
+
+## Reading a Context
+
+
+The agent reads the *context* from the *context* tables in the
+[ANSI Virtual Catalog](/content/catalogs/ansi#sql-vc-ansi), and the declared schema of
+each table with [SHOW TABLE](/content/sql/ddl/show-table#sql-show-table).  Each query below
+can be run as shown, with the name of the *context* substituted.
+
+To list the *contexts* the agent can read:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 141-144) */}
+```sql List Contexts Example
+SELECT DISTINCT SCHEMA_NAME || '.' || CONTEXT_NAME AS CONTEXT_NAME
+FROM information_schema.CONTEXTS
+WHERE IS_TEMP_CONTEXT = false
+ORDER BY CONTEXT_NAME
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 166-170) */}
+```text List Contexts Output
++--------------------------+
+| CONTEXT_NAME             |
++--------------------------+
+| example.departures_ctx   |
++--------------------------+
+```
+
+
+<Info>
+Temporary *contexts* appear only in `CONTEXTS`; the other
+*context* tables leave them out, so the filter on `IS_TEMP_CONTEXT` lists
+only the *contexts* those tables can read.  To read a temporary *context*,
+use [DESCRIBE CONTEXT](/content/sql/sqlgpt/describe-context#sql-gpt-desc-context).
+</Info>
+
+To read the tables in the *context*, with their comments:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 150-153) */}
+```sql Read Context Tables Example
+SELECT TABLE_NAME, CONTEXT_COMMENT
+FROM information_schema.CONTEXT_TABLES
+WHERE CONTEXT_NAME = 'example.departures_ctx'
+ORDER BY TABLE_NAME
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 181-186) */}
+```text Read Context Tables Output
++----------------------+------------------------------------------------------+
+| TABLE_NAME           | CONTEXT_COMMENT                                      |
++----------------------+------------------------------------------------------+
+| example.airports     | Airports, by IATA code                               |
+| example.departures   | Scheduled flight departures, one record per flight   |
++----------------------+------------------------------------------------------+
+```
+
+To read the declared schema of each table:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 159 162) */}
+```sql Read Table Schema Example
+SHOW TABLE example.airports
+SHOW TABLE example.departures
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 212-227) */}
+```text Read Table Schema Output (example.departures)
++---------------------------------------------------+
+| DDL                                               |
++---------------------------------------------------+
+| CREATE TABLE "example"."departures"
+(
+    "flight_id" INTEGER NOT NULL,
+    "airline" VARCHAR(4),
+    "origin" VARCHAR(4),
+    "dest" VARCHAR(4),
+    "sched_dep" TIMESTAMP,
+    "dep_delay" INTEGER
+)
+TIER STRATEGY (
+    ( ( VRAM 1, RAM 5, DISK0 5, PERSIST 5 ) )
+); |
++---------------------------------------------------+
+```
+
+
+<Note>
+Take column types from `SHOW TABLE`, not from the
+`COLUMN_TYPE` column of `CONTEXT_TABLE_COLUMNS`.  `COLUMN_TYPE` holds a
+catalog type name, which can differ from the declared type:  a `TIMESTAMP`
+column is listed as `bigint`, for instance.
+</Note>
+
+To read the column comments:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 168-171) */}
+```sql Read Column Comments Example
+SELECT TABLE_NAME, COLUMN_NAME, CONTEXT_COMMENT
+FROM information_schema.CONTEXT_TABLE_COLUMNS
+WHERE CONTEXT_NAME = 'example.departures_ctx' AND CONTEXT_COMMENT <> ''
+ORDER BY TABLE_NAME, COLUMN_POSITION
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 238-248) */}
+```text Read Column Comments Output
++----------------------+---------------+-----------------------------------------------------------------+
+| TABLE_NAME           | COLUMN_NAME   | CONTEXT_COMMENT                                                 |
++----------------------+---------------+-----------------------------------------------------------------+
+| example.airports     | iata          | IATA code of the airport                                        |
+| example.airports     | city          | City the airport serves                                         |
+| example.departures   | airline       | IATA code of the operating airline                              |
+| example.departures   | origin        | IATA code of the departure airport                              |
+| example.departures   | dest          | IATA code of the arrival airport                                |
+| example.departures   | sched_dep     | Scheduled departure time, in UTC                                |
+| example.departures   | dep_delay     | Departure delay in minutes; negative if the flight left early   |
++----------------------+---------------+-----------------------------------------------------------------+
+```
+
+To read the rules; a `TABLE_NAME` of `rules` marks a global rule:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 177-180) */}
+```sql Read Rules Example
+SELECT TABLE_NAME, RULE
+FROM information_schema.CONTEXT_RULES
+WHERE CONTEXT_NAME = 'example.departures_ctx'
+ORDER BY TABLE_NAME, RULE_INDEX
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 259-265) */}
+```text Read Rules Output
++----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| TABLE_NAME           | RULE                                                                                                                                                        |
++----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| example.departures   | A flight is late when dep_delay is greater than 15                                                                                                          |
+| example.departures   | Do not use the flight_id column                                                                                                                             |
+| rules                | Join departures to airports on departures.origin = airports.iata for the departure airport, or on departures.dest = airports.iata for the arrival airport   |
++----------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------+
+```
+
+To read the samples:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 186-189) */}
+```sql Read Samples Example
+SELECT QUESTION, SQL_TEXT
+FROM information_schema.CONTEXT_SAMPLES
+WHERE CONTEXT_NAME = 'example.departures_ctx'
+ORDER BY SAMPLE_INDEX
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 276-281) */}
+```text Read Samples Output
++---------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| QUESTION                              | SQL_TEXT                                                                                                                                                        |
++---------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| How many flights left late?           | SELECT COUNT(*) FROM example.departures WHERE dep_delay > 15                                                                                                    |
+| Which city had the most departures?   | SELECT a.city, COUNT(*) AS departures FROM example.departures d JOIN example.airports a ON d.origin = a.iata GROUP BY a.city ORDER BY departures DESC LIMIT 1   |
++---------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------+
+```
+
+To read a whole *context* in one statement instead,
+[DESCRIBE CONTEXT](/content/sql/sqlgpt/describe-context#sql-gpt-desc-context) returns one record for
+each table, the samples, and the global rules, with lists in SQL literal form;
+[SHOW CONTEXT](/content/sql/sqlgpt/show-context#sql-gpt-show-context) returns the
+`CREATE CONTEXT` statement that would re-create the *context*.  Neither
+returns the declared schema of the tables.
+
+
+## Building the Prompt
+
+
+The layout of the prompt is up to the agent; one that uses each part of the
+*context* for what it is:
+
+* **Schema**:  the `CREATE TABLE` statement for each table, with the table's
+  comment above it and each column's comment beside the column; the
+  `TIER STRATEGY` clause can be left out
+* **Rules**:  instructions the model must follow
+* **Samples**:  worked examples, each question followed by its SQL
+* **Task**:  that the answer is a single `SELECT` statement in *Kinetica*
+  SQL, and the question being asked
+
+For the example *context*, that gives a prompt like:
+
+```text title="Example Prompt"
+You write SQL queries for Kinetica.  Answer with a single SELECT statement.
+
+-- Airports, by IATA code
+CREATE TABLE "example"."airports"
+(
+    "iata" VARCHAR(4) NOT NULL,   -- IATA code of the airport
+    "city" VARCHAR(64),           -- City the airport serves
+    "country" VARCHAR(64)
+);
+
+-- Scheduled flight departures, one record per flight
+CREATE TABLE "example"."departures"
+(
+    "flight_id" INTEGER NOT NULL,
+    "airline" VARCHAR(4),         -- IATA code of the operating airline
+    "origin" VARCHAR(4),          -- IATA code of the departure airport
+    "dest" VARCHAR(4),            -- IATA code of the arrival airport
+    "sched_dep" TIMESTAMP,        -- Scheduled departure time, in UTC
+    "dep_delay" INTEGER           -- Departure delay in minutes; negative if the flight left early
+);
+
+Rules:
+- A flight is late when dep_delay is greater than 15
+- Do not use the flight_id column
+- Join departures to airports on departures.origin = airports.iata for the departure airport, or on departures.dest = airports.iata for the arrival airport
+
+Examples:
+Question: How many flights left late?
+SQL: SELECT COUNT(*) FROM example.departures WHERE dep_delay > 15
+
+Question: Which city had the most departures?
+SQL: SELECT a.city, COUNT(*) AS departures FROM example.departures d JOIN example.airports a ON d.origin = a.iata GROUP BY a.city ORDER BY departures DESC LIMIT 1
+
+Question: Which airline had the most late departures?
+SQL:
+```
+
+The *context* changes only when someone alters it, so an agent can read it once
+and reuse the prompt's schema, rules, and samples for each question.
+
+
+## Running the Query
+
+
+The agent runs the model's query over the same connection it used to read the
+*context*.  For the question in the example prompt, the model might write:
+
+{/* Source: /examples/sql/sql-gpt/agents.kisql (lines 196-201) */}
+```sql Generated Query Example
+SELECT airline, COUNT(*) AS late_departures
+FROM example.departures
+WHERE dep_delay > 15
+GROUP BY airline
+ORDER BY late_departures DESC
+LIMIT 1
+```
+{/* Source: /examples/sql/sql-gpt/agents.out (lines 295-299) */}
+```text Generated Query Output
++-----------+-------------------+
+| airline   |   late_departures |
++-----------+-------------------+
+| AA        |                 2 |
++-----------+-------------------+
+```
+
+If the query fails, the agent can give the model the error message and ask it
+for a corrected query, limiting the number of attempts.
+
+
+## Packaging the Steps as a Skill
+
+
+An agent that supports [Agent Skills](https://agentskills.io/specification)
+can load these steps as a skill:  a directory holding a `SKILL.md` file, whose
+front matter names the skill and says when to use it, and whose body holds the
+instructions.  The `name` must match the directory's name.
+
+The following skill, saved as `kinetica-contexts/SKILL.md`, assumes the agent
+has a tool for running SQL on *Kinetica*:
+
+```markdown title="kinetica-contexts/SKILL.md"
+---
+name: kinetica-contexts
+description: Answers questions about data in a Kinetica database by writing SQL
+  guided by a Kinetica context, which annotates tables with comments, rules, and
+  sample queries.  Use when asked a question about data in Kinetica, or asked to
+  write SQL for Kinetica.
+---
+
+# Answering questions with a Kinetica context
+
+Run each query below with the SQL tool for Kinetica, replacing <context> with
+the context's name, in the form schema.context.
+
+1. If no context was named, list the contexts and pick the one whose tables fit
+   the question:
+
+       SELECT DISTINCT SCHEMA_NAME || '.' || CONTEXT_NAME AS CONTEXT_NAME
+       FROM information_schema.CONTEXTS
+       WHERE IS_TEMP_CONTEXT = false
+
+2. Read the context's tables and their comments:
+
+       SELECT TABLE_NAME, CONTEXT_COMMENT
+       FROM information_schema.CONTEXT_TABLES
+       WHERE CONTEXT_NAME = '<context>'
+
+3. For each table, read its declared schema with SHOW TABLE <table name>.  Take
+   column types from it, and leave out its TIER STRATEGY clause.
+
+4. Read the column comments:
+
+       SELECT TABLE_NAME, COLUMN_NAME, CONTEXT_COMMENT
+       FROM information_schema.CONTEXT_TABLE_COLUMNS
+       WHERE CONTEXT_NAME = '<context>' AND CONTEXT_COMMENT <> ''
+
+5. Read the rules; a TABLE_NAME of "rules" marks a global rule:
+
+       SELECT TABLE_NAME, RULE
+       FROM information_schema.CONTEXT_RULES
+       WHERE CONTEXT_NAME = '<context>'
+       ORDER BY TABLE_NAME, RULE_INDEX
+
+6. Read the samples:
+
+       SELECT QUESTION, SQL_TEXT
+       FROM information_schema.CONTEXT_SAMPLES
+       WHERE CONTEXT_NAME = '<context>'
+       ORDER BY SAMPLE_INDEX
+
+## Writing the query
+
+- Write one SELECT statement in Kinetica SQL, using only the context's tables.
+- Follow every rule.
+- Follow the style of the samples, and reuse a sample's SQL when the question
+  matches it.
+- Qualify each table name with its schema, as the samples do.
+- If the query fails, correct it using the error message and run it again, at
+  most twice.
+- Report the query you ran along with its result.
+```

@@ -75,7 +75,7 @@ A set of string constants for the <a href="/content/api/java/com/gpudb/protocol/
 <div className="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second even-row-color"><code><a href="#OVERRIDE_NON_DEFAULT" className="member-name-link">OVERRIDE\_NON\_DEFAULT</a></code></div>
 <div className="col-last even-row-color">
-<div className="block">If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be overridden when applying a system level change.</div>
+<div className="block">If <a href="#TRUE"><code>TRUE</code></a> a system-level change also changes the tables whose settings were set for that table, by this endpoint or by a WAL option when the table was created.</div>
 </div>
 <div className="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second odd-row-color"><code><a href="#PERSIST" className="member-name-link">PERSIST</a></code></div>
@@ -85,7 +85,7 @@ A set of string constants for the <a href="/content/api/java/com/gpudb/protocol/
 <div className="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second even-row-color"><code><a href="#RESTORE_SYSTEM_SETTINGS" className="member-name-link">RESTORE\_SYSTEM\_SETTINGS</a></code></div>
 <div className="col-last even-row-color">
-<div className="block">If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be reverted to the current global settings.</div>
+<div className="block">If <a href="#TRUE"><code>TRUE</code></a> the tables take the current system settings, and later system-level changes reach them again.</div>
 </div>
 <div className="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second odd-row-color"><code><a href="#SEGMENT_COUNT" className="member-name-link">SEGMENT\_COUNT</a></code></div>
@@ -237,7 +237,7 @@ How write-ahead log entries are synchronized to disk. Supported values:
 <div className="section detail" id="FLUSH_FREQUENCY">
 <h3>FLUSH\_FREQUENCY</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">FLUSH\_FREQUENCY</span></div>
-<div className="block">Specifies how frequently WAL entries are written with background sync. This is a global setting and can only be used with the system {"{"}options.table\_names{"}"} specifier '\*'.</div>
+<div className="block">Specifies how frequently WAL entries are written with background sync. This is a global setting, which applies to every table, and can only be used with the system {"{"}options.table\_names{"}"} specifier '\*'.</div>
 <div className="dl notes">
 <div className="dt">See Also:</div>
 <div className="dd">
@@ -303,7 +303,7 @@ If <a href="#TRUE"><code>TRUE</code></a> each entry will be checked against a pr
 <h3>OVERRIDE\_NON\_DEFAULT</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">OVERRIDE\_NON\_DEFAULT</span></div>
 <div className="block">
-If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be overridden when applying a system level change. Supported values: 
+If <a href="#TRUE"><code>TRUE</code></a> a system-level change also changes the tables whose settings were set for that table, by this endpoint or by a WAL option when the table was created. Those tables stay marked as set for the table, so a later system-level change without this option still leaves them alone. Supported values: 
 <ul>
 <li><a href="#TRUE"><code>TRUE</code></a> </li>
 <li><a href="#FALSE"><code>FALSE</code></a> </li>
@@ -325,7 +325,7 @@ If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be
 <h3>RESTORE\_SYSTEM\_SETTINGS</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">RESTORE\_SYSTEM\_SETTINGS</span></div>
 <div className="block">
-If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be reverted to the current global settings. Cannot be used in conjunction with any other option. Supported values: 
+If <a href="#TRUE"><code>TRUE</code></a> the tables take the current system settings, and later system-level changes reach them again. Cannot be used in conjunction with any other option. Supported values: 
 <ul>
 <li><a href="#TRUE"><code>TRUE</code></a> </li>
 <li><a href="#FALSE"><code>FALSE</code></a> </li>
@@ -347,7 +347,7 @@ If <a href="#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be
 <h3>PERSIST</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">PERSIST</span></div>
 <div className="block">
-If <a href="#TRUE"><code>TRUE</code></a> and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications. Supported values: 
+If <a href="#TRUE"><code>TRUE</code></a> and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications. The settings of the tables are saved regardless. Supported values: 
 <ul>
 <li><a href="#TRUE"><code>TRUE</code></a> </li>
 <li><a href="#FALSE"><code>FALSE</code></a> </li>

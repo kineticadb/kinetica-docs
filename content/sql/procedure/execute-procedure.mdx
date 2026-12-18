@@ -8,16 +8,67 @@ title: EXECUTE PROCEDURE
 *SQL procedures* can be executed on-demand.
 
 ```sql title="EXECUTE PROCEDURE Syntax"
-EXEC[UTE] [PROCEDURE] [<schema name>.]<procedure name> [()]
+EXEC[UTE] [PROCEDURE] [<schema name>.]<procedure name> [([<argument>[,...]])]
+[WITH OPTIONS ('execution_mode' = '<interpret | python>')]
 ```
 
-If the final statement in the *SQL procedure* is an output-generating statement
-*(SQL query, SHOW command, etc.)*, the output of that statement alone will be
-returned to the user; all other statements that generate output will be ignored.
 
-If there is an error executing any statement, the *SQL procedure* will stop
-immediately and report the error.  Any database modifications prior to the error
-will not be rolled back.
+## Parameters
+
+
+<AccordionGroup>
+
+<Accordion title="&lt;schema name&gt;" id="<schema-name>" defaultOpen>
+
+Name of the schema containing the *SQL procedure* to execute.
+
+</Accordion>
+
+<Accordion title="&lt;procedure name&gt;" id="<procedure-name>" defaultOpen>
+
+Name of the *SQL procedure* to execute.
+
+</Accordion>
+
+<Accordion title="&lt;argument&gt;" id="<argument>" defaultOpen>
+
+A value for each of the *SQL procedure*'s parameters, in order.  For an `OUT`
+parameter, pass [NULL`.  See `Procedure Parameters](/content/sql/procedure/procedure-parameters).
+
+</Accordion>
+
+<Accordion title="WITH OPTIONS" id="with-options" defaultOpen>
+
+Optional indicator that a comma-delimited list of option/value assignments will follow.
+The following option is available:
+
+
+<div>
+<table class="table w-full [&_td]:min-w-[150px] [&_th]:text-left [&_td[data-numeric]]:tabular-nums">
+  <thead>
+  <tr>
+    <th>Option</th>
+    <th>Description</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr>
+    <td><code>execution_mode</code></td>
+    <td>The executor to run the *SQL procedure* on: <ul><li><code>interpret</code>:  the built-in interpreter (default)</li><li><code>python</code>:  translated to Python and run as Python, which can help with complex expressions and calculations Both run the same procedure; the choice is made per call.</li></ul></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+
+</Accordion>
+
+</AccordionGroup>
+
+The result of the *SQL procedure* is described in Procedure Results.
+
+If a statement fails and the error is not handled by an exception handler (see
+[Exception Handling](/content/sql/procedure/exception-handling)), the *SQL procedure* will stop immediately and report the
+error.  Any database modifications prior to the error will not be rolled back.
 
 
 ## Examples
@@ -28,4 +79,37 @@ To execute the `sqlp` *SQL procedure*:
 {/* Source: /examples/sql/procedure/create_procedure.kisql (lines 94) */}
 ```sql EXECUTE PROCEDURE Example
 EXECUTE PROCEDURE example.sqlp
+```
+
+To run a *SQL procedure* on the Python executor:
+
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 117-130) */}
+```sql EXECUTE PROCEDURE (Python Executor) Example Procedure
+CREATE OR REPLACE PROCEDURE example.sp_classify(x INT)
+LANGUAGE SQL
+DECLARE
+	label VARCHAR(16);
+BEGIN
+	IF (x < 10) THEN
+		label := 'small';
+	ELSIF (x < 100) THEN
+		label := 'medium';
+	ELSE
+		label := 'large';
+	END IF;
+	SELECT x AS input, label AS label;
+END
+```
+{/* Source: /examples/sql/procedure/parameters.kisql (lines 133-134) */}
+```sql EXECUTE PROCEDURE (Python Executor) Example
+EXECUTE PROCEDURE example.sp_classify(500)
+WITH OPTIONS ('execution_mode' = 'python')
+```
+{/* Source: /examples/sql/procedure/parameters.out (lines 182-186) */}
+```text EXECUTE PROCEDURE (Python Executor) Example Output
++---------+---------+
+|   input | label   |
++---------+---------+
+|     500 | large   |
++---------+---------+
 ```

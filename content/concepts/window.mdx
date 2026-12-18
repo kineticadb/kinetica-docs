@@ -308,10 +308,10 @@ A few things to note:
   </Info>
 
 * The *ordering expression list*, while optional, is useful in sorting the
-  individual partitions. For `RANGE` frames, the `ORDER BY` can have a
-  single column, which the frame will use for bounding.  For `ROWS` frames,
-  any number of columns can be included in the `ORDER BY`; e.g.,
-  `ORDER BY vendor_id, payment_type`. Sort order can be specified using
+  individual partitions. Any number of columns can be included in the
+  `ORDER BY`; e.g., `ORDER BY vendor_id, payment_type`, except in a
+  `RANGE` frame with an offset bound (see below).  Sort order can be specified
+  using
   `ASC` (ascending, the default) and `DESC` (descending) keywords.  The
   default null ordering for an ascending sort is `NULLS FIRST`; the default
   for a descending sort is `NULLS LAST`.
@@ -339,16 +339,20 @@ Frames are defined by either ranges of values (`RANGE`) or number of rows
 value in the column specified in the `ORDER BY` clause.  This has several
 implications:
 
-* *Peer rows* (rows containing the same value in the `ORDER BY` column) are
+* *Peer rows* (rows containing the same values in the `ORDER BY` columns) are
   always included in a *range frame*; for any given row, an aggregate function
   applied to its frame will have the same result for all of its *peer rows*.
+  A `CURRENT ROW` bound is the edge of the current row's peer group.
 * The bounds defined in the frame start & end are based on the column's values;
   e.g., `BETWEEN 100 PRECEDING AND CURRENT ROW` means a frame will contain
   records with `ORDER BY` column values greater than or equal to the current
   record's column value minus 100 and less than or equal to the current record's
   column value.
-* The `ORDER BY` clause can specify only one column, as this column will be
-  used to bound the frame by its values.
+* A frame with an offset bound (`<n> PRECEDING` or `<n> FOLLOWING`) requires
+  an `ORDER BY` clause of exactly one column, as this column will be used to
+  bound the frame by its values.  A frame whose bounds are only
+  `UNBOUNDED PRECEDING`, `CURRENT ROW` and `UNBOUNDED FOLLOWING` allows any
+  number of `ORDER BY` columns.
 
 
 <p><strong>Rows Frames</strong></p>

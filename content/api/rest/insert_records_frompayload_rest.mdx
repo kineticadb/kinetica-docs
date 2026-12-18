@@ -290,14 +290,28 @@ If the source data has no column names (no header row and no *name_columns_from_
 
 <ParamField body="compression_type">
 
-Payload compression type.
+Payload compression type. Unless it is none, a payload compressed as gzip, bzip2, zstd or lz4 is recognized by its format and decompressed; other payloads are read as is. A compressed payload that is corrupt or truncated fails the load. Only delimited_text and json payloads are decompressed; other file types accept only auto and none, and are read as is.
 
 The default value is `auto`.
 
-- **none**: Uncompressed.
-- **auto**: Default. Auto detect compression type.
-- **gzip**: gzip file compression.
-- **bzip2**: bzip2 file compression.
+- **none**: Uncompressed: the payload is read as is.
+- **auto**: Default. Decompress the payload if it is compressed.
+- **gzip**: Same as auto. Named for gzip, but any supported format is decompressed.
+- **bzip2**: Same as auto. Named for bzip2, but any supported format is decompressed.
+- **zstd**: Same as auto. Named for zstd, but any supported format is decompressed.
+
+</ParamField>
+
+<ParamField body="create_table_if_not_exists">
+
+If set to *true*, creates the table specified by input parameter *table_name* if it does not already exist.  If set to *false*, returns an error if the table does not already exist.  Not supported with *table_per_file*.
+
+The default value is `true`.
+
+The supported values are:
+
+- true
+- false
 
 </ParamField>
 
@@ -456,7 +470,9 @@ Number of tasks for reading file per rank. Default will be [external_file_reader
 
 <ParamField body="pk_conflict_predicate_higher">
 
-The record with higher value for the column resolves the primary-key insert conflict.
+Resolves a primary-key collision by comparing the given column of the record being inserted against that of the existing record: the new record replaces the existing one only if its value for the column is higher; otherwise, it is discarded without error and counted as neither inserted nor updated.  A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.
+
+Setting this option enables the collision resolution by itself, without *update_on_existing_pk*, and takes precedence over *ignore_existing_pk*. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with *pk_conflict_predicate_lower*. If the specified table does not have a primary key, then this option has no effect.
 
 The default value is ''.
 
@@ -464,7 +480,9 @@ The default value is ''.
 
 <ParamField body="pk_conflict_predicate_lower">
 
-The record with lower value for the column resolves the primary-key insert conflict.
+Resolves a primary-key collision by comparing the given column of the record being inserted against that of the existing record: the new record replaces the existing one only if its value for the column is lower; otherwise, it is discarded without error and counted as neither inserted nor updated.  A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.
+
+Setting this option enables the collision resolution by itself, without *update_on_existing_pk*, and takes precedence over *ignore_existing_pk*. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with *pk_conflict_predicate_higher*. If the specified table does not have a primary key, then this option has no effect.
 
 The default value is ''.
 

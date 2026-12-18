@@ -8,10 +8,13 @@ title: CREATE PROCEDURE
 Creates a new [SQL procedure](/content/sql/procedure/create-procedure#sql-procedures-create).
 
 ```sql title="CREATE PROCEDURE Syntax"
-CREATE [OR REPLACE] PROCEDURE [<schema name>.]<procedure name> [()]
-[LANGUAGE SQL]
+CREATE [OR REPLACE] PROCEDURE [<schema name>.]<procedure name> [([<parameter definition>[,...]])]
+[LANGUAGE <SQL | PLPGSQL>]
+[DECLARE
+    <variable name> <data type> [:= <default value>];
+    ...]
 BEGIN
-    <sql statements>
+    <statements>
 END
 [
     EXECUTE FOR EVERY <number> <SECOND[S] | MINUTE[S] | HOUR[S] | DAY[S]>
@@ -21,8 +24,8 @@ END
 [WITH OPTIONS (<stored procedure property name> = '<stored procedure property value>'[,...])]
 ```
 
-When any of the source *tables* referenced by a *SQL procedure* is altered or
-dropped, the *SQL procedure* will also be dropped.
+The body of a *SQL procedure* can contain the statements described in
+[Supported Statements](/content/sql/procedure/supported-statements) and [Procedural Language](/content/sql/procedure/procedural-language).
 
 
 ## Parameters
@@ -44,13 +47,26 @@ same as any existing table or view.
 
 </Accordion>
 
-<Accordion title="&lt;sql statements&gt;" id="<sql-statements>" defaultOpen>
+<Accordion title="&lt;parameter definition&gt;" id="<parameter-definition>" defaultOpen>
+
+A parameter of the *SQL procedure*:  its optional mode (`IN`, `OUT`, or `INOUT`),
+its name, and its data type.  See [Procedure Parameters](/content/sql/procedure/procedure-parameters).
+
+</Accordion>
+
+<Accordion title="DECLARE" id="declare" defaultOpen>
+
+Optional section declaring the variables of the *SQL procedure*.  See
+Blocks & Variables.
+
+</Accordion>
+
+<Accordion title="&lt;statements&gt;" id="<statements>" defaultOpen>
 
 Semicolon-separated list of
-[supported SQL statements](/content/sql/procedure/supported-statements#sql-procedures-statements).  If the final statement
-in the *SQL procedure* is an output-generating statement
-*(SQL query, SHOW command, etc.)*, the output of that statement alone will be returned
-to the user; all other statements that generate output will be ignored.
+[supported SQL statements](/content/sql/procedure/supported-statements#sql-procedures-statements) and procedural
+statements; see [Procedural Language](/content/sql/procedure/procedural-language).  For the result the *SQL procedure* returns,
+see Procedure Results.
 
 </Accordion>
 
@@ -62,11 +78,12 @@ Drop any existing *SQL procedure* with the same name before creating this one.
 
 <Accordion title="LANGUAGE" id="language" defaultOpen>
 
-Optional language specification.  Only `SQL` is supported at this time.
+Optional language specification, `SQL` or `PLPGSQL`.  It does not affect how the
+*SQL procedure* runs.
 
 </Accordion>
 
-<Accordion title="EXECUTE FOR EVERY" id="execute-for-every" defaultOpen>
+<Accordion title="EXECUTE [FOR] EVERY" id="execute-for-every" defaultOpen>
 
 Allows specification of an interval in seconds, minutes, hours, or days, at which the
 *SQL procedure* should be executed.  Fractional values for `<number>` are accepted.
@@ -126,6 +143,9 @@ BEGIN
 	FROM example.sqlp_table_tmp;
 END
 ```
+
+For *SQL procedures* with parameters, variables, and other procedural
+statements, see the examples in [Procedural Language](/content/sql/procedure/procedural-language).
 
 To create a `sqlp_weekly` *SQL procedure* that executes once per week:
 

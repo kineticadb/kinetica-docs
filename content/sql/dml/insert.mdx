@@ -129,6 +129,30 @@ following modes.  The default mode is `ABORT`.
 
 </Accordion>
 
+<Accordion title="PK_CONFLICT_PREDICATE_HIGHER" id="pk_conflict_predicate_higher" defaultOpen>
+
+Resolve a primary key collision by comparing the given column of the record being
+inserted against that of the existing record: the new record replaces the existing one
+only if its value for the column is higher; otherwise, it is discarded without error.  A
+null value in the new record never replaces an existing value, an existing null value is
+always replaced by a non-null one, and equal values keep the existing record.
+
+This option enables the collision resolution by itself, without
+`UPDATE_ON_EXISTING_PK`, and takes precedence over `IGNORE_EXISTING_PK`.  The given
+predicate column must be a numeric, date, time, datetime, or timestamp column; it cannot
+be given together with `PK_CONFLICT_PREDICATE_LOWER`.  If the specified table does not
+have a primary key, then this option has no effect.
+
+</Accordion>
+
+<Accordion title="PK_CONFLICT_PREDICATE_LOWER" id="pk_conflict_predicate_lower" defaultOpen>
+
+Resolve a primary key collision as `PK_CONFLICT_PREDICATE_HIGHER` does, but keep the
+record whose value for the given column is lower.  It cannot be given together with
+`PK_CONFLICT_PREDICATE_HIGHER`.
+
+</Accordion>
+
 </AccordionGroup>
 
 
@@ -280,6 +304,53 @@ and the existing record will remain unchanged.  The
 `KI_HINT_UPDATE_ON_EXISTING_PK` hint overrides this behavior, favoring the
 source records over the target ones.
 </Note>
+
+<a id="sql-insert-select-conflict-value"></a>
+
+
+## Resolving Conflicts by Value
+
+
+To decide a *primary key* collision by the value of a column, keeping whichever
+of the existing and new records has the higher value in that column, use the
+`KI_HINT_PK_CONFLICT_PREDICATE_HIGHER(column)` hint; to keep the one with the
+lower value, use `KI_HINT_PK_CONFLICT_PREDICATE_LOWER(column)`.  A new record
+that loses the comparison is discarded without error.  A null value in the new
+record never wins, an existing null value always loses to a non-null one, and
+equal values keep the existing record.  The given predicate column must be a
+numeric, date, time, datetime, or timestamp column.
+
+Either hint enables the collision resolution by itself; the
+`KI_HINT_UPDATE_ON_EXISTING_PK` hint is not needed, and the
+`KI_HINT_IGNORE_EXISTING_PK` hint is overridden.  The two hints cannot be
+used together.  If the target table has no *primary key*, the hint will be
+ignored.
+
+
+<Tip>
+These hints can be specified as the `PK_CONFLICT_PREDICATE_HIGHER`
+& `PK_CONFLICT_PREDICATE_LOWER` [insert options](/content/sql/dml/insert#sql-insert-values-opt)
+when using JDBC.
+</Tip>
+
+{/* Source: /examples/sql/dml/insert.kisql (lines 271-274) */}
+```sql Resolve Conflicts by Value Example
+INSERT INTO example.employee_backup /* KI_HINT_PK_CONFLICT_PREDICATE_HIGHER(hire_date) */
+VALUES
+    (1, 1, null, 'Anne', 'Arbor', 250000, '2001-01-01'),
+    (2, 2, 1, 'Brooklyn', 'Bridges', 125000, '1999-02-01')
+```
+
+{/* Source: /examples/sql/dml/insert.out (lines 511-516) */}
+``` Resolve Conflicts by Value Output
++------+-----------+--------------+--------------+-------------+-------------+--------------+
+|   id |   dept_id |   manager_id | first_name   | last_name   |         sal |    hire_date |
++------+-----------+--------------+--------------+-------------+-------------+--------------+
+|    1 |         1 |              | Anne         | Arbor       |   250000.00 |   2001-01-01 |
+|    2 |         2 |            1 | Brooklyn     | Bridges     |   100000.00 |   2000-02-01 |
++------+-----------+--------------+--------------+-------------+-------------+--------------+
+```
+
 
 <a id="sql-insert-select-ignore"></a>
 

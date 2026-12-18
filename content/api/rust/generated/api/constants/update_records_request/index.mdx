@@ -6,7 +6,7 @@ description: "update_records_request — Kinetica Rust API"
 <div className="kinetica-rustdoc">
 <div className="main-heading">
 <div className="rustdoc-breadcrumbs"><a href="/content/api/rust/index">gpudb\_api</a>::<wbr /><a href="/content/api/rust/generated/index">generated</a>::<wbr /><a href="/content/api/rust/generated/api/index">api</a>::<wbr /><a href="/content/api/rust/generated/api/constants/index">constants</a></div>
-<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L33907">Source</a> </span>
+<span className="sub-heading"><a className="src" href="https://github.com/kineticadb/kinetica-api-rust/blob/master/crates/gpudb-api/src/generated/api.rs#L34353">Source</a> </span>
 </div>
 <div className="details toggle top-doc">
 <div className="docblock">
@@ -53,11 +53,13 @@ description: "update_records_request — Kinetica Rust API"
 </div>
 <div id="options.PK_CONFLICT_PREDICATE_HIGHER" className="dt constant-def"><code>pub const PK\_CONFLICT\_PREDICATE\_HIGHER: &amp;str = &quot;pk\_conflict\_predicate\_higher&quot;;</code></div>
 <div className="dd">
-<p>The record with higher value for the column resolves the primary-key insert conflict.</p>
+<p>Resolves an “insert collision” (see update\_on\_existing\_pk) by comparing the given column of the record given in <code>records\_to\_insert</code> (or <code>records\_to\_insert\_str</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is higher; otherwise, it is discarded without error. A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.</p>
+<p>Setting this option enables the collision resolution by itself, without update\_on\_existing\_pk, and takes precedence over ignore\_existing\_pk. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with pk\_conflict\_predicate\_lower. If the specified table does not have a primary key, then this option has no effect.</p>
 </div>
 <div id="options.PK_CONFLICT_PREDICATE_LOWER" className="dt constant-def"><code>pub const PK\_CONFLICT\_PREDICATE\_LOWER: &amp;str = &quot;pk\_conflict\_predicate\_lower&quot;;</code></div>
 <div className="dd">
-<p>The record with lower value for the column resolves the primary-key insert conflict.</p>
+<p>Resolves an “insert collision” (see update\_on\_existing\_pk) by comparing the given column of the record given in <code>records\_to\_insert</code> (or <code>records\_to\_insert\_str</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is lower; otherwise, it is discarded without error. A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record.</p>
+<p>Setting this option enables the collision resolution by itself, without update\_on\_existing\_pk, and takes precedence over ignore\_existing\_pk. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with pk\_conflict\_predicate\_higher. If the specified table does not have a primary key, then this option has no effect.</p>
 </div>
 <div id="options.RECORD_ID" className="dt constant-def"><code>pub const RECORD\_ID: &amp;str = &quot;record\_id&quot;;</code></div>
 <div className="dd">
@@ -83,7 +85,7 @@ description: "update_records_request — Kinetica Rust API"
 </div>
 <div id="options.UPDATE_PARTITION" className="dt constant-def"><code>pub const UPDATE\_PARTITION: &amp;str = &quot;update\_partition&quot;;</code></div>
 <div className="dd">
-<p>Force qualifying records to be deleted and reinserted so their partition membership will be reevaluated.</p>
+<p>Has no effect, and is accepted for compatibility: every record is already in the partition it belongs in, and an update that changes a partition key moves the record without it. A request with this option, an empty entry of <code>new\_values\_maps</code> for each update and no records to insert succeeds and changes nothing. Any other request with it is an ordinary update, in which every entry needs new values.</p>
 </div>
 <div id="options.USE_EXPRESSIONS_IN_NEW_VALUES_MAPS" className="dt constant-def"><code>pub const USE\_EXPRESSIONS\_IN\_NEW\_VALUES\_MAPS: &amp;str = &quot;use\_expressions\_in\_new\_values\_maps&quot;;</code></div>
 <div className="dd">

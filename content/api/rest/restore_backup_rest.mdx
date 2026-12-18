@@ -43,7 +43,7 @@ Data Lake catalog that is external to the database.
 
 <ParamField body="context">
 
-[Context(s)](../../sql-gpt/concepts/#sql-gpt-context).
+[Context(s)](../../sql/sqlgpt/data-annotation-contexts).
 
 </ParamField>
 
@@ -199,7 +199,7 @@ The default value is `false`.
 
 <ParamField body="dry_run">
 
-Whether or not to perform a dry run of the restoration operation.
+Whether or not to perform a dry run of the restoration operation. With a *restore_policy* of *clean* or *clean_all*, a dry run lists the objects the clean would drop in the *clean_dropped_objects* entry of the response output parameter *info* map and drops nothing, and fails as the restore would if the clean is refused.
 
 The default value is `false`.
 
@@ -207,6 +207,14 @@ The supported values are:
 
 - true
 - false
+
+</ParamField>
+
+<ParamField body="max_concurrency">
+
+Maximum number of file operations run at once on each rank, divided among the rank's TOMs, each of which runs at least 4. The default is not to limit them beyond the database's own concurrency. Note that thread allocation may also be limited by resource group limits, or system load.
+
+The default value is `-1`.
 
 </ParamField>
 
@@ -243,7 +251,7 @@ The default value is ''.
 
 <ParamField body="restore_all_permissions">
 
-Whether or not all permissions of restored principals should be restored or scoped to the restored objects.
+Whether or not all permissions of restored principals should be restored or scoped to the restored objects. When *restore_policy* is *clean* or *clean_all*, the default is *true*: the clean drops each principal in scope along with all of its permissions, including those on objects it does not drop.
 
 The default value is `false`.
 
@@ -259,8 +267,10 @@ Behavior to apply when any database object to restore already exists.
 The default value is `none`.
 
 - **none**: If an object to be restored already exists with the same name, abort and return error.
-- **replace**: If an object to be restored already exists with the same name, replace it with the backup version.
+- **replace**: If an object to be restored already exists with the same name, replace it with the backup version. Only objects in the backup are dropped; existing objects that are not in the backup are kept, so the result is a merge of the backup into the database. To drop those as well, use *clean*.
 - **rename**: If an object to be restored already exists with the same name, move that existing one to the schema specified by *renamed_objects_schema*. This policy does not apply to non-schema objects.
+- **clean**: Before restoring, drop every existing object of each object type being restored, whether or not that object is in the backup, including objects that are not persisted; object types not being restored are left untouched, and schemas are not dropped. Unlike *replace*, the clean is scoped by object type, not by name: restoring a single table drops every table in the database first, and the response warns when the objects to restore name specific objects of a type rather than all of them. Use *dry_run* to list the objects that would be dropped. The restore is refused, before anything is dropped, if an object that would be dropped is still used by an object of a type that is not being restored, or cannot be dropped, such as a table locked by a backup in progress. As graphs, contexts, table monitors and stored procedures all depend on tables, restoring tables requires restoring each of those types of which any objects exist. A data sink generated for a monitor is dropped along with the monitor, and a home directory only along with its user. Objects created by other sessions while the restore runs are not dropped. If the restore fails after the clean, the dropped objects are not put back. System objects, the data source being restored from and its credential, the calling user and admin, with their default schemas, home directories and resource groups, and the calling user's roles are never dropped, nor are the schemas holding any of these. Requires system administrator permission.
+- **clean_all**: Before restoring, drop every existing object in the database, regardless of which objects are being restored, including users, roles, non-system schemas and objects that are not persisted. The restore is refused, before anything is dropped, if an object cannot be dropped, such as a table locked by a backup in progress, or is still used by an object the clean keeps, such as a resource group a system user is in; it also requires *create_schema_if_not_exist* to be *true*. If the restore fails after the clean, the dropped objects are not put back. System objects, the data source being restored from and its credential, the calling user and admin, with their default schemas, home directories and resource groups, and the calling user's roles are never dropped, nor are the schemas holding any of these. Requires system administrator permission.
 
 </ParamField>
 
@@ -362,6 +372,24 @@ Database objects that failed to be restored and their associated types.
 <ResponseField name="info" type="map of string to strings">
 
 Additional information.
+
+The default value is an empty map ( \{\} ).
+
+<Expandable title="info">
+
+<ResponseField name="clean_dropped_objects">
+
+If *restore_policy* is *clean* or *clean_all*, the objects the clean dropped before restoring, grouped by type, e.g. 'table: s.a, s.b; user: u1; schema: s'. When *dry_run* is *true*, the objects it would drop. A long list ends with the number of objects left out.
+
+</ResponseField>
+
+<ResponseField name="clean_kept_objects">
+
+If *restore_policy* is *clean* or *clean_all*, comma-separated list of objects in the backup that the clean kept on the target, such as the calling user, and that the restore therefore left as they were instead of restoring them, e.g. user 'u1', directory '~u1'.
+
+</ResponseField>
+
+</Expandable>
 
 </ResponseField>
 

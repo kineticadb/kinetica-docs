@@ -75,12 +75,12 @@ A set of string constants for the <a href="/content/api/java/com/gpudb/protocol/
 <div className="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second even-row-color"><code><a href="#PK_CONFLICT_PREDICATE_HIGHER" className="member-name-link">PK\_CONFLICT\_PREDICATE\_HIGHER</a></code></div>
 <div className="col-last even-row-color">
-<div className="block">The record with higher value for the column resolves the primary-key insert conflict.</div>
+<div className="block">Resolves an "insert collision" (see <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>) by comparing the given column of the record given in <a href="/content/api/java/com/gpudb/protocol/UpdateRecordsRequest#getData()"><code>data</code></a> (or <code>recordsToInsertStr</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is higher; otherwise, it is discarded without error.</div>
 </div>
 <div className="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second odd-row-color"><code><a href="#PK_CONFLICT_PREDICATE_LOWER" className="member-name-link">PK\_CONFLICT\_PREDICATE\_LOWER</a></code></div>
 <div className="col-last odd-row-color">
-<div className="block">The record with lower value for the column resolves the primary-key insert conflict.</div>
+<div className="block">Resolves an "insert collision" (see <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>) by comparing the given column of the record given in <a href="/content/api/java/com/gpudb/protocol/UpdateRecordsRequest#getData()"><code>data</code></a> (or <code>recordsToInsertStr</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is lower; otherwise, it is discarded without error.</div>
 </div>
 <div className="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second even-row-color"><code><a href="#RECORD_ID" className="member-name-link">RECORD\_ID</a></code></div>
@@ -108,7 +108,7 @@ A set of string constants for the <a href="/content/api/java/com/gpudb/protocol/
 <div className="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second odd-row-color"><code><a href="#UPDATE_PARTITION" className="member-name-link">UPDATE\_PARTITION</a></code></div>
 <div className="col-last odd-row-color">
-<div className="block">Force qualifying records to be deleted and reinserted so their partition membership will be reevaluated.</div>
+<div className="block">Has no effect, and is accepted for compatibility: every record is already in the partition it belongs in, and an update that changes a partition key moves the record without it.</div>
 </div>
 <div className="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></code></div>
 <div className="col-second even-row-color"><code><a href="#USE_EXPRESSIONS_IN_NEW_VALUES_MAPS" className="member-name-link">USE\_EXPRESSIONS\_IN\_NEW\_VALUES\_MAPS</a></code></div>
@@ -298,7 +298,10 @@ Specifies the record collision policy for updating a table with a <a href="/cont
 <div className="section detail" id="PK_CONFLICT_PREDICATE_HIGHER">
 <h3>PK\_CONFLICT\_PREDICATE\_HIGHER</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">PK\_CONFLICT\_PREDICATE\_HIGHER</span></div>
-<div className="block">The record with higher value for the column resolves the primary-key insert conflict. The default value is ''.</div>
+<div className="block">
+Resolves an "insert collision" (see <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>) by comparing the given column of the record given in <a href="/content/api/java/com/gpudb/protocol/UpdateRecordsRequest#getData()"><code>data</code></a> (or <code>recordsToInsertStr</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is higher; otherwise, it is discarded without error. A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record. 
+<p> Setting this option enables the collision resolution by itself, without <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>, and takes precedence over <a href="#IGNORE_EXISTING_PK"><code>IGNORE\_EXISTING\_PK</code></a>. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with <a href="#PK_CONFLICT_PREDICATE_LOWER"><code>PK\_CONFLICT\_PREDICATE\_LOWER</code></a>. If the specified table does not have a primary key, then this option has no effect. The default value is ''.</p>
+</div>
 <div className="dl notes">
 <div className="dt">See Also:</div>
 <div className="dd">
@@ -313,7 +316,10 @@ Specifies the record collision policy for updating a table with a <a href="/cont
 <div className="section detail" id="PK_CONFLICT_PREDICATE_LOWER">
 <h3>PK\_CONFLICT\_PREDICATE\_LOWER</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">PK\_CONFLICT\_PREDICATE\_LOWER</span></div>
-<div className="block">The record with lower value for the column resolves the primary-key insert conflict. The default value is ''.</div>
+<div className="block">
+Resolves an "insert collision" (see <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>) by comparing the given column of the record given in <a href="/content/api/java/com/gpudb/protocol/UpdateRecordsRequest#getData()"><code>data</code></a> (or <code>recordsToInsertStr</code>) against that of the existing record: the new record replaces the existing one only if its value for the column is lower; otherwise, it is discarded without error. A null value in the new record never replaces an existing value, an existing null value is always replaced by a non-null one, and equal values keep the existing record. 
+<p> Setting this option enables the collision resolution by itself, without <a href="#UPDATE_ON_EXISTING_PK"><code>UPDATE\_ON\_EXISTING\_PK</code></a>, and takes precedence over <a href="#IGNORE_EXISTING_PK"><code>IGNORE\_EXISTING\_PK</code></a>. The given predicate column must be a numeric, date, time, datetime, or timestamp column of the table; it cannot be given together with <a href="#PK_CONFLICT_PREDICATE_HIGHER"><code>PK\_CONFLICT\_PREDICATE\_HIGHER</code></a>. If the specified table does not have a primary key, then this option has no effect. The default value is ''.</p>
+</div>
 <div className="dl notes">
 <div className="dt">See Also:</div>
 <div className="dd">
@@ -351,7 +357,7 @@ Specifies the record collision error-suppression policy for updating a table wit
 <h3>UPDATE\_PARTITION</h3>
 <div className="member-signature"><span className="modifiers">public static final</span>&nbsp;<span className="return-type"><a href="https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" className="external-link">String</a></span>&nbsp;<span className="element-name">UPDATE\_PARTITION</span></div>
 <div className="block">
-Force qualifying records to be deleted and reinserted so their partition membership will be reevaluated. Supported values: 
+Has no effect, and is accepted for compatibility: every record is already in the partition it belongs in, and an update that changes a partition key moves the record without it. A request with this option, an empty entry of <a href="/content/api/java/com/gpudb/protocol/UpdateRecordsRequest#getNewValuesMaps()"><code>newValuesMaps</code></a> for each update and no records to insert succeeds and changes nothing. Any other request with it is an ordinary update, in which every entry needs new values. Supported values: 
 <ul>
 <li><a href="#TRUE"><code>TRUE</code></a> </li>
 <li><a href="#FALSE"><code>FALSE</code></a> </li>

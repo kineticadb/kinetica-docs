@@ -39,11 +39,11 @@ The *ANSI Virtual Catalog* tables reside in the `information_schema` schema.
 | [CHARACTER_SETS](#character-sets) | Contains a single record with the supported character set, UTF-8. |
 | [COLUMNS](#columns) | Columns of tables & views and their respective types & statistics. |
 | [CONSTRAINT_COLUMN_USAGE](#constraint-column-usage) | Columns with constraints and their containing schemas. |
-| [CONTEXT_RULES](#context-rules) | Rules sections of SQL-GPT contexts. |
-| [CONTEXT_SAMPLES](#context-samples) | Samples sections of SQL-GPT contexts. |
-| [CONTEXT_TABLE_COLUMNS](#context-table-columns) | Columns of tables associated with SQL-GPT contexts. |
-| [CONTEXT_TABLES](#context-tables) | Tables associated with SQL-GPT contexts. |
-| [CONTEXTS](#contexts) | SQL-GPT contexts and their configuration. |
+| [CONTEXT_RULES](#context-rules) | Rules sections of contexts. |
+| [CONTEXT_SAMPLES](#context-samples) | Samples sections of contexts. |
+| [CONTEXT_TABLE_COLUMNS](#context-table-columns) | Columns of tables associated with contexts. |
+| [CONTEXT_TABLES](#context-tables) | Tables associated with contexts. |
+| [CONTEXTS](#contexts) | Contexts and their configuration. |
 | [DATABASES](#databases) | Contains a single record with the database name and owner. |
 | [ENABLED_ROLES](#enabled-roles) | Roles assigned to the current user, directly or indirectly. |
 | [FIELDS](#fields) | Columns of tables & views and their respective types & statistics, also containing the object type of the containing table/view. |
@@ -208,16 +208,18 @@ to the source side of the relation (where the key is defined).
 
 
 Each record in `CONTEXT_RULES` represents a rule that applies within a
-[SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context).  For instance, a
+[context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context).  For instance, a
 *context* with two globally-applicable *context rules* and three table-specific
 *context rules* will have five entries in this table.
+
+Temporary *contexts* are not included; see [CONTEXTS](#contexts).
 
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for the group this *context rule* is in.  A *SQL-GPT context* will have one unique ID for the group of globally-applicable rules and an individual unique ID for each group of table-specific rules.  This ID and `RULE_INDEX` identify a unique record in this table. |
-| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *SQL-GPT context* containing this *context rule*. |
-| `TABLE_NAME` | `VARCHAR(256)` | Name of this *SQL-GPT context rule* object, denoting the type of *context rule* it is. <br/> <br/> `rules`: Globally-applicable rule definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table-specific rule definition |
+| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for the group this *context rule* is in.  A *context* will have one unique ID for the group of globally-applicable rules and an individual unique ID for each group of table-specific rules.  This ID and `RULE_INDEX` identify a unique record in this table. |
+| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *context* containing this *context rule*. |
+| `TABLE_NAME` | `VARCHAR(256)` | Name of this *context rule* object, denoting the type of *context rule* it is. <br/> <br/> `rules`: Globally-applicable rule definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table-specific rule definition |
 | `RULE_INDEX` | `INTEGER` | 0-based index of this *context rule* within its rule group. |
 | `RULE` | `VARCHAR` | The *context rule* for the corresponding table, if `TABLE_NAME` is a table reference; or a global rule associated with the overall *context*, if `TABLE_NAME` is `rules`. |
 
@@ -227,16 +229,18 @@ Each record in `CONTEXT_RULES` represents a rule that applies within a
 
 
 Each record in `CONTEXT_SAMPLES` represents a question-to-query mapping that
-applies within a [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context).  For
+applies within a [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context).  For
 instance, a *context* with two *context samples* will have two entries in this
 table.
+
+Temporary *contexts* are not included; see [CONTEXTS](#contexts).
 
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
 | `OBJ_ID` | `VARCHAR(256)` | Composited unique identifier for this *context sample*. |
-| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *SQL-GPT context* containing this *context sample*. |
-| `SAMPLE_INDEX` | `INTEGER` | 0-based index of this *context sample* within the *SQL-GPT context*. |
+| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *context* containing this *context sample*. |
+| `SAMPLE_INDEX` | `INTEGER` | 0-based index of this *context sample* within the *context*. |
 | `QUESTION` | `VARCHAR` | The natural language question to associate with the corresponding SQL query in `SQL_TEXT`. |
 | `SQL_TEXT` | `VARCHAR` | The SQL query that answers the natural language question posed in `QUESTION`. |
 
@@ -246,7 +250,7 @@ table.
 
 
 Each record in `CONTEXT_TABLE_COLUMNS` represents a column in a table
-associated with a [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context)
+associated with a [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context)
 *table definition* and both the [column comment](/content/sql/ddl/comments#sql-comment) from
 the table's schema and the *context comment* from the
 *context table definition*, if present.  Each of the table's columns will have
@@ -256,14 +260,16 @@ containing a *table definition* with three column comments for a table with five
 columns will have five records in this catalog table, three of which will be
 listed with their associated *context comments*.
 
+Temporary *contexts* are not included; see [CONTEXTS](#contexts).
+
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for the *context table* this column is in.  A *SQL-GPT context* will have one unique ID for each table defined within it.  This ID and either `COLUMN_NAME` or `COLUMN_POSITION` identify a unique record in this table. |
-| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *SQL-GPT context* containing the *table definition* associated with the table containing this column. |
+| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for the *context table* this column is in.  A *context* will have one unique ID for each table defined within it.  This ID and either `COLUMN_NAME` or `COLUMN_POSITION` identify a unique record in this table. |
+| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *context* containing the *table definition* associated with the table containing this column. |
 | `TABLE_NAME` | `VARCHAR(256)` | Name of the table containing this column. |
 | `COLUMN_NAME` | `VARCHAR(256)` | Name of this column. |
 | `COLUMN_POSITION` | `INTEGER` | 0-based index of this column within its containing table. |
-| `COLUMN_TYPE` | `VARCHAR(32)` | SQL data type of this column. |
+| `COLUMN_TYPE` | `VARCHAR(32)` | Catalog name of this column's type, without its declared size, precision, or scale; this can differ from the declared type, as with a `TIMESTAMP` column, which is listed as `bigint`.  For the declared type, see [SHOW TABLE](/content/sql/ddl/show-table#sql-show-table). |
 | `COMMENT` | `VARCHAR` | The table schema comment for this column, if present. |
 | `CONTEXT_COMMENT` | `VARCHAR` | The *context comment* for this column, if present. |
 
@@ -273,15 +279,17 @@ listed with their associated *context comments*.
 
 
 Each record in `CONTEXT_TABLES` represents a table referenced within a
-[SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) *table definition*.
+[context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) *table definition*.
 For instance, a *context* referencing two tables will have two entries in this
 table.
+
+Temporary *contexts* are not included; see [CONTEXTS](#contexts).
 
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for this table, referenced in the associated *context table definition*.  A *SQL-GPT context* will have one unique ID for each table referenced in its *table definitions*. |
-| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *SQL-GPT context* referencing this table in one of its *table definitions*. |
+| `TABLE_OBJ_ID` | `VARCHAR(256)` | Composited identifier for this table, referenced in the associated *context table definition*.  A *context* will have one unique ID for each table referenced in its *table definitions*. |
+| `CONTEXT_NAME` | `VARCHAR(256)` | Fully-qualified name of the *context* referencing this table in one of its *table definitions*. |
 | `TABLE_NAME` | `VARCHAR(256)` | Name of this table, referenced in the associated *context table definition*. |
 | `CONTEXT_COMMENT` | `VARCHAR` | The *context comment* for this table, if present. |
 | `COMMENT` | `VARCHAR` | The table schema comment for this table, if present. |
@@ -292,7 +300,7 @@ table.
 
 
 Each record in `CONTEXTS` represents a top-level object within a
-[SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context).  Objects can be one
+[context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context).  Objects can be one
 of the following:
 
 * **Table Definition** - Rules, samples & comments that apply to the use of the
@@ -300,20 +308,23 @@ of the following:
 * **Rules Definition** - Rules that apply globally when using the context
 * **Samples Definition** - Samples that apply globally when using the context
 
+Temporary *contexts* are included, unlike in the other *context* tables; see
+`IS_TEMP_CONTEXT`.
+
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `OID` | `BIGINT` | Unique identifier associated with this [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) object. |
-| `CONTEXT_NAME` | `VARCHAR(256)` | Name of the *SQL-GPT context* containing this context object. |
-| `SCHEMA_OID` | `BIGINT` | Unique identifier associated with the schema containing the parent *SQL-GPT context*.  See [SCHEMATA](#schemata). |
-| `SCHEMA_NAME` | `VARCHAR(256)` | Name of the schema containing the parent *SQL-GPT context*. |
-| `OBJECT_NAME` | `VARCHAR(256)` | Name of this *SQL-GPT context* object, denoting the type of context object it is. <br/> <br/> `rules`: Rules Definition <br/> <br/> `samples`: Samples Definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table Definition for the given table name |
+| `OID` | `BIGINT` | Unique identifier associated with this [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) object. |
+| `CONTEXT_NAME` | `VARCHAR(256)` | Name of the *context* containing this context object. |
+| `SCHEMA_OID` | `BIGINT` | Unique identifier associated with the schema containing the parent *context*.  See [SCHEMATA](#schemata). |
+| `SCHEMA_NAME` | `VARCHAR(256)` | Name of the schema containing the parent *context*. |
+| `OBJECT_NAME` | `VARCHAR(256)` | Name of this *context* object, denoting the type of context object it is. <br/> <br/> `rules`: Rules Definition <br/> <br/> `samples`: Samples Definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table Definition for the given table name |
 | `OBJECT_DESCRIPTION` | `VARCHAR` | The `COMMENT` associated with the table, if context object is a *table definition*. |
 | `OBJECT_RULES` | `VARCHAR[]` | The `RULES` associated with the table, if context object is a *table definition*; or the global rules associated with the overall context, if a *rules definition*. |
 | `OBJECT_COMMENTS` | `JSON` | The `COMMENTS` associated with the table, if context object is a *table definition*--essentially, the column definitions for the table. |
 | `OBJECT_SAMPLES` | `JSON` | The `SAMPLES` associated with the table, if context object is a *table definition*; or the global samples associated with the overall context, if a *samples definition*. |
 | `IS_TEMP_CONTEXT` | `BOOLEAN` | Whether this context is temporary and will be removed when either its time-to-live expires or the database is restarted, whichever comes first. |
-| `TTL` | `INTEGER` | Time-to-live, in seconds, for this context; if this context is not used for the associated TTL time span, it will be automatically removed. |
+| `TTL` | `INTEGER` | Time-to-live, in minutes, for this context; if this context is not used for the associated TTL time span, it will be automatically removed. |
 
 
 <a id="databases"></a>
@@ -911,7 +922,7 @@ Each record in `OBJECT_PRIVILEGES` represents the mapping of a
 | `OBJECT_CATALOG` | `VARCHAR(8)` | Always `kinetica`. |
 | `OBJECT_SCHEMA` | `VARCHAR(256)` | Name of the schema containing the granted object associated with this mapping. |
 | `OBJECT_NAME` | `VARCHAR(256)` | Name of the granted object associated with this mapping. |
-| `OBJECT_TYPE` | `VARCHAR(256)` | Type of object grant this mapping represents (for object-level permissions). <br/> <br/> `context`: [SQL-GPT context](/content/sql/sqlgpt) <br/> <br/> `credential`: [Credential](/content/sql/ddl/create-credential#sql-create-credential) <br/> <br/> `datasink`: [Data sink](/content/sql/ddl/create-data-sink#sql-create-data-sink) <br/> <br/> `datasource`: [Data source](/content/sql/ddl/create-data-source#sql-create-data-source) <br/> <br/> `directory`: [KiFS directory](/content/sql/kifs/create-directory#sql-kifs-create-dir) <br/> <br/> `graph`: [Graph](/content/sql/graph) <br/> <br/> `proc`: [SQL procedure](/content/sql/procedure) or [UDF/UDTF](/content/sql/udf) <br/> <br/> `schema`: [Schema](/content/sql/ddl/create-schema#sql-create-schema) <br/> <br/> `table`: [Table](/content/sql/ddl/create-table#sql-create-table) or [view](/content/sql/ddl/create-view#sql-create-view) <br/> <br/> `table_monitor`: [Stream](/content/sql/ddl/create-stream#sql-create-stream) |
+| `OBJECT_TYPE` | `VARCHAR(256)` | Type of object grant this mapping represents (for object-level permissions). <br/> <br/> `context`: [context](/content/sql/sqlgpt) <br/> <br/> `credential`: [Credential](/content/sql/ddl/create-credential#sql-create-credential) <br/> <br/> `datasink`: [Data sink](/content/sql/ddl/create-data-sink#sql-create-data-sink) <br/> <br/> `datasource`: [Data source](/content/sql/ddl/create-data-source#sql-create-data-source) <br/> <br/> `directory`: [KiFS directory](/content/sql/kifs/create-directory#sql-kifs-create-dir) <br/> <br/> `graph`: [Graph](/content/sql/graph) <br/> <br/> `proc`: [SQL procedure](/content/sql/procedure) or [UDF/UDTF](/content/sql/udf) <br/> <br/> `schema`: [Schema](/content/sql/ddl/create-schema#sql-create-schema) <br/> <br/> `table`: [Table](/content/sql/ddl/create-table#sql-create-table) or [view](/content/sql/ddl/create-view#sql-create-view) <br/> <br/> `table_monitor`: [Stream](/content/sql/ddl/create-stream#sql-create-stream) |
 | `PRIVILEGE_TYPE` | `VARCHAR(256)` | Type of permission grant this mapping represents. |
 | `IS_GRANTABLE` | `BOOLEAN` | If permission was granted with the ability to grant it to others. |
 | `WITH_HIERARCHY` | `BOOLEAN` | Not used. |

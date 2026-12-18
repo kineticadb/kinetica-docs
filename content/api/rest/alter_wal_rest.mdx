@@ -15,7 +15,7 @@ requested table WAL modifications.
 
 <ParamField body="table_names" type="array of strings">
 
-List of tables to modify. An asterisk changes the system settings.
+List of tables to modify. An asterisk changes the system settings, which a table takes when it is created, and the settings of every table whose settings were not set for that table.
 
 </ParamField>
 
@@ -41,7 +41,7 @@ Approximate number of segment files to split the WAL across. Must be at least tw
 
 <ParamField body="sync_policy">
 
-Maximum size of an individual segment file.
+How write-ahead log entries are synchronized to disk.
 
 - **none**: Disables the WAL.
 - **background**: WAL entries are periodically written instead of immediately after each operation.
@@ -52,7 +52,7 @@ Maximum size of an individual segment file.
 
 <ParamField body="flush_frequency">
 
-Specifies how frequently WAL entries are written with background sync. This is a global setting and can only be used with the system \{options.table_names\} specifier '*'.
+Specifies how frequently WAL entries are written with background sync. This is a global setting, which applies to every table, and can only be used with the system \{options.table_names\} specifier '*'.
 
 </ParamField>
 
@@ -71,7 +71,7 @@ The supported values are:
 
 <ParamField body="override_non_default">
 
-If *true* tables with unique WAL settings will be overridden when applying a system level change.
+If *true* a system-level change also changes the tables whose settings were set for that table, by this endpoint or by a WAL option when the table was created. Those tables stay marked as set for the table, so a later system-level change without this option still leaves them alone.
 
 The default value is `false`.
 
@@ -84,7 +84,7 @@ The supported values are:
 
 <ParamField body="restore_system_settings">
 
-If *true* tables with unique WAL settings will be reverted to the current global settings. Cannot be used in conjunction with any other option.
+If *true* the tables take the current system settings, and later system-level changes reach them again. Cannot be used in conjunction with any other option.
 
 The default value is `false`.
 
@@ -97,7 +97,7 @@ The supported values are:
 
 <ParamField body="persist">
 
-If *true* and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications.
+If *true* and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications. The settings of the tables are saved regardless.
 
 The default value is `true`.
 

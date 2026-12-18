@@ -38,7 +38,7 @@ The *Kinetica Virtual Catalog* tables reside in the `ki_catalog` schema.
 | --- | --- |
 | [ki_backup_history](#ki-backup-history) | Data backup & restoration events initiated on the database. |
 | [ki_columns](#ki-columns) | Columns of tables & views and their respective types & statistics. |
-| [ki_contexts](#ki-contexts) | SQL-GPT context entries and their configuration.  For each context, there will be one record per section--one for each table entry, one for global rules, and one for global samples. |
+| [ki_contexts](#ki-contexts) | Context entries and their configuration.  For each context, there will be one record per section--one for each table entry, one for global rules, and one for global samples. |
 | [ki_datasinks](#ki-datasinks) | External data sinks, their containing schemas, and types. |
 | [ki_datasource_subscriptions](#ki-datasource-subscriptions) | Remote data subscriptions, associating data sources with their target load tables. |
 | [ki_datasources](#ki-datasources) | External data sources, their containing schemas, and types. |
@@ -63,7 +63,7 @@ The *Kinetica Virtual Catalog* tables reside in the `ki_catalog` schema.
 | [ki_query_history](#ki-query-history) | History of SQL statements run within the database, including DML & DDL; will not include multi-head ingest/egress. |
 | [ki_query_span_metrics_all](#ki-query-span-metrics-all) | Processing metrics captured during the execution of commands on worker ranks. |
 | [ki_query_workers](#ki-query-workers) | Worker ranks' status and their actively running tasks. |
-| [ki_rag_embeddings](#ki-rag-embeddings) | SQL-GPT context definitions and their associated embeddings, one record for each sample or table definition. |
+| [ki_rag_embeddings](#ki-rag-embeddings) | Context definitions and their associated embeddings, one record for each sample or table definition. |
 | [ki_role_members](#ki-role-members) | Users & roles and their granted roles, one record per user/role or role/role pair. |
 | [ki_schema_registry](#ki-schema-registry) | Schema encountered in Kafka data source subscriptions. |
 | [ki_schemas](#ki-schemas) | Schemas, containing all database objects. |
@@ -148,7 +148,7 @@ all tables & views in the database, including those in virtual catalog tables.
 
 
 Each record in `ki_contexts` represents a top-level object within a
-[SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context).  Objects can be one
+[context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context).  Objects can be one
 of the following:
 
 * **Table Definition** - Rules, samples & comments that apply to the use of the
@@ -159,17 +159,17 @@ of the following:
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `oid` | `BIGINT` | Unique identifier associated with this [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) object. |
-| `context_name` | `VARCHAR(256)` | Name of the *SQL-GPT context* containing this context object. |
-| `schema_oid` | `BIGINT` | Unique identifier associated with the schema containing the parent *SQL-GPT context*.  See [ki_schemas](#ki-schemas). |
-| `schema_name` | `VARCHAR(256)` | Name of the schema containing the parent *SQL-GPT context*. |
-| `object_name` | `VARCHAR(256)` | Name of this *SQL-GPT context* object, denoting the type of context object it is. <br/> <br/> `rules`: Rules Definition <br/> <br/> `samples`: Samples Definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table Definition for the given table name |
+| `oid` | `BIGINT` | Unique identifier associated with this [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) object. |
+| `context_name` | `VARCHAR(256)` | Name of the *context* containing this context object. |
+| `schema_oid` | `BIGINT` | Unique identifier associated with the schema containing the parent *context*.  See [ki_schemas](#ki-schemas). |
+| `schema_name` | `VARCHAR(256)` | Name of the schema containing the parent *context*. |
+| `object_name` | `VARCHAR(256)` | Name of this *context* object, denoting the type of context object it is. <br/> <br/> `rules`: Rules Definition <br/> <br/> `samples`: Samples Definition <br/> <br/> *&lt;schema_name.table_name&gt;*: Table Definition for the given table name |
 | `object_description` | `VARCHAR` | The `COMMENT` associated with the table, if context object is a *table definition*. |
 | `object_rules` | `VARCHAR[]` | The `RULES` associated with the table, if context object is a *table definition*; or the global rules associated with the overall context, if a *rules definition*. |
 | `object_comments` | `JSON` | The `COMMENTS` associated with the table, if context object is a *table definition*--essentially, the column definitions for the table. |
 | `object_samples` | `JSON` | The `SAMPLES` associated with the table, if context object is a *table definition*; or the global samples associated with the overall context, if a *samples definition*. |
 | `is_temp_context` | `BOOLEAN` | Whether this context is temporary and will be removed when either its time-to-live expires or the database is restarted, whichever comes first. |
-| `ttl` | `INTEGER` | Time-to-live, in seconds, for this context; if this context is not used for the associated TTL time span, it will be automatically removed. |
+| `ttl` | `INTEGER` | Time-to-live, in minutes, for this context; if this context is not used for the associated TTL time span, it will be automatically removed. |
 
 
 <a id="ki-datasinks"></a>
@@ -583,7 +583,7 @@ Each record in `ki_object_permissions` represents the mapping of a
 | `role_oid` | `BIGINT` | Unique identifier of the user or role associated with this mapping.  See [ki_users_and_roles](#ki-users-and-roles). |
 | `role_name` | `VARCHAR(256)` | Name of the user or role associated with this mapping. |
 | `permission_type` | `VARCHAR(256)` | Type of permission grant this mapping represents. |
-| `object_type` | `VARCHAR(256)` | Type of object grant this mapping represents (for object-level permissions). <br/> <br/> `proc`: [SQL procedure](/content/sql/procedure) or [UDF/UDTF](/content/sql/udf) <br/> <br/> `datasink`: [Data sink](/content/concepts/data_sinks) <br/> <br/> `datasource`: [Data source](/content/concepts/data_sources) <br/> <br/> `credential`: [Credential](/content/concepts/credentials) <br/> <br/> `directory`: [KiFS directory](/content/tools/kifs_api#kifs-directory) <br/> <br/> `schema`: [Schema](/content/concepts/schemas) <br/> <br/> `graph`: [Graph](/content/graph_solver/network_graph_solver) <br/> <br/> `context`: [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) <br/> <br/> `table`: Table or view <br/> <br/> `table_monitor`: [Table monitor](/content/concepts/table_monitors) |
+| `object_type` | `VARCHAR(256)` | Type of object grant this mapping represents (for object-level permissions). <br/> <br/> `proc`: [SQL procedure](/content/sql/procedure) or [UDF/UDTF](/content/sql/udf) <br/> <br/> `datasink`: [Data sink](/content/concepts/data_sinks) <br/> <br/> `datasource`: [Data source](/content/concepts/data_sources) <br/> <br/> `credential`: [Credential](/content/concepts/credentials) <br/> <br/> `directory`: [KiFS directory](/content/tools/kifs_api#kifs-directory) <br/> <br/> `schema`: [Schema](/content/concepts/schemas) <br/> <br/> `graph`: [Graph](/content/graph_solver/network_graph_solver) <br/> <br/> `context`: [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) <br/> <br/> `table`: Table or view <br/> <br/> `table_monitor`: [Table monitor](/content/concepts/table_monitors) |
 | `object_schema_oid` | `BIGINT` | Unique identifier of the schema containing the granted object associated with this mapping.  See [ki_schemas](#ki-schemas). |
 | `object_schema_name` | `VARCHAR(256)` | Name of the schema containing the granted object associated with this mapping. |
 | `object_oid` | `BIGINT` | Unique identifier of the granted object associated with this mapping.  See [ki_objects](#ki-objects). |
@@ -841,15 +841,15 @@ general query processing details.
 
 
 Each record in `ki_rag_embeddings` represents a table or sample definition of
-a [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) and its associated
+a [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) and its associated
 embeddings.
 
 
 | Column Name | Column Type | Description |
 | --- | --- | --- |
-| `obj_id` | `VARCHAR` | Unique identifier associated with this [SQL-GPT context](/content/sql-gpt/concepts#sql-gpt-overview-context) table or sample definition. |
-| `context_name` | `VARCHAR(256)` | Name of the *SQL-GPT context* containing this definition. |
-| `obj_type` | `VARCHAR(8)` | Type of *SQL-GPT context* definition this is. <br/> <br/> `SAMPLE`: [Sample definition](/content/sql-gpt/concepts#sql-gpt-overview-context-clause-sample) <br/> <br/> `TABLE`: [Table definition](/content/sql-gpt/concepts#sql-gpt-overview-context-clause-table) |
+| `obj_id` | `VARCHAR` | Unique identifier associated with this [context](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context) table or sample definition. |
+| `context_name` | `VARCHAR(256)` | Name of the *context* containing this definition. |
+| `obj_type` | `VARCHAR(8)` | Type of *context* definition this is. <br/> <br/> `SAMPLE`: [Sample definition](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context-clause-sample) <br/> <br/> `TABLE`: [Table definition](/content/sql/sqlgpt/data-annotation-contexts#sql-gpt-overview-context-clause-table) |
 | `embed_text` | `VARCHAR` | Semicolon-separated compaction of the context definition fields. |
 | `n_tokens` | `INTEGER` | Number of tokens used in generating the embedding for this context definition. |
 | `embedding` | `VECTOR(2048)` | Embedding generated for this context definition. |

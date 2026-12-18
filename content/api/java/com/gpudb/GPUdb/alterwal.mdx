@@ -25,7 +25,7 @@ title: "alterWal"
 <div className="block">Alters table write-ahead log (WAL) settings. Returns information about the requested table WAL modifications.</div>
 <div className="dl notes">
 <div className="dt">Parameters:</div>
-<div className="dd"><code>tableNames</code> - List of tables to modify. An asterisk changes the system settings.</div>
+<div className="dd"><code>tableNames</code> - List of tables to modify. An asterisk changes the system settings, which a table takes when it is created, and the settings of every table whose settings were not set for that table.</div>
 <div className="dd">
 <code>options</code> - Optional parameters. 
 <ul>
@@ -40,7 +40,7 @@ title: "alterWal"
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FSYNC"><code>FSYNC</code></a>: Protects entries in the event of an OS crash. </li>
 </ul>
 </li>
-<li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FLUSH_FREQUENCY"><code>FLUSH\_FREQUENCY</code></a>: Specifies how frequently WAL entries are written with background sync. This is a global setting and can only be used with the system {"{"}options.table\_names{"}"} specifier '\*'. </li>
+<li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FLUSH_FREQUENCY"><code>FLUSH\_FREQUENCY</code></a>: Specifies how frequently WAL entries are written with background sync. This is a global setting, which applies to every table, and can only be used with the system {"{"}options.table\_names{"}"} specifier '\*'. </li>
 <li>
 <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#CHECKSUM"><code>CHECKSUM</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> each entry will be checked against a protective checksum. Supported values: 
 <ul>
@@ -50,7 +50,7 @@ title: "alterWal"
  The default value is <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a>. 
 </li>
 <li>
-<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#OVERRIDE_NON_DEFAULT"><code>OVERRIDE\_NON\_DEFAULT</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be overridden when applying a system level change. Supported values: 
+<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#OVERRIDE_NON_DEFAULT"><code>OVERRIDE\_NON\_DEFAULT</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> a system-level change also changes the tables whose settings were set for that table, by this endpoint or by a WAL option when the table was created. Those tables stay marked as set for the table, so a later system-level change without this option still leaves them alone. Supported values: 
 <ul>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> </li>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FALSE"><code>FALSE</code></a> </li>
@@ -58,7 +58,7 @@ title: "alterWal"
  The default value is <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FALSE"><code>FALSE</code></a>. 
 </li>
 <li>
-<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#RESTORE_SYSTEM_SETTINGS"><code>RESTORE\_SYSTEM\_SETTINGS</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> tables with unique WAL settings will be reverted to the current global settings. Cannot be used in conjunction with any other option. Supported values: 
+<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#RESTORE_SYSTEM_SETTINGS"><code>RESTORE\_SYSTEM\_SETTINGS</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> the tables take the current system settings, and later system-level changes reach them again. Cannot be used in conjunction with any other option. Supported values: 
 <ul>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> </li>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FALSE"><code>FALSE</code></a> </li>
@@ -66,7 +66,7 @@ title: "alterWal"
  The default value is <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FALSE"><code>FALSE</code></a>. 
 </li>
 <li>
-<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#PERSIST"><code>PERSIST</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications. Supported values: 
+<a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#PERSIST"><code>PERSIST</code></a>: If <a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> and a system-level change was requested, the system configuration will be written to disk upon successful application of this request. This will commit the changes from this request and any additional in-memory modifications. The settings of the tables are saved regardless. Supported values: 
 <ul>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#TRUE"><code>TRUE</code></a> </li>
 <li><a href="/content/api/java/com/gpudb/protocol/AlterWalRequest.Options#FALSE"><code>FALSE</code></a> </li>
